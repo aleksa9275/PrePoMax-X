@@ -9,8 +9,13 @@ _Replace this file as work progresses; history is in git and `.project/history/`
   ship) share `X/App/Application.props`. Features reach original code through `partial void` hooks only. First
   feature: touching CAD shell parts (shared edges, T-junctions) meshed by Netgen or Gmsh (the default) get shared
   nodes without a compound part ([F001](features/F001-automatic-shell-connectivity.md)); `X/Features/ConnectedMeshing/Checks/run.py`
-  passes on the local macOS app; check.py domain, controller, app pass. Not yet: parity package names, a UI
-  switch, solver comparison, remesh/undo/PMX round trip. Linux still waits for the Forgejo CI.
+  passes on the local macOS app; check.py domain, controller, app pass. Remeshing, undo, save/reopen and regeneration
+  checked (`run_history.py`; B024 fixed: the automation server on macOS/Linux). Local macOS package for the maintainer
+  (`X/Build/artifacts/mac-package`, not published; source `2d175020` plus these notes, zip `135e9d26…`): the first
+  package of the PrePoMax-X build failed the checks - Configure's publish had put the parity `PrePoMax.dll` over
+  PrePoMax-X's (fixed, the packaging now checks it); the second passes `run.py` and `run_history.py` unpacked under
+  `sandbox-exec` (repository, Homebrew, .NET denied; fresh HOME). Not run on it: verify-app's GUI probes. Not yet:
+  parity package names, a UI switch, solver comparison. Linux still waits for the Forgejo CI.
 
 - **M3-3: upstream `58b6a6a1`, macOS first** (in progress). Upstream rewrote its history after 3.0.2 (same files,
   new IDs: `6703b1cb` = `72a4cb06`); `2a5ca73a` records that (no file changes), `055b6b76` merges the 16 new commits

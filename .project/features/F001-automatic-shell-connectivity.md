@@ -33,9 +33,16 @@ standing across both, by a Netgen item (second order) and by the default Gmsh sh
 and along the web's foot, no coincident duplicates, no temporary part left, and not coarser than the parts meshed
 alone (Netgen 1035 against 892 elements, Gmsh 598 against 404); with the switch off nothing is shared. A local size of
 12 elements (or element size 50/12) on plate A's edge x = 100, which the web's foot cuts in two: 12 elements on it
-meshed together, as alone (Gmsh 6 + 6; Netgen by element size aims at the size and gave 11 alone, 12 together). Not done: a
-solver comparison (acceptance case 6), remeshing/undo/PMX round trip (case 5), different sizes per part (case 2 is
-refused, not graded), solids. Limits: PrePoMax itself regenerating the history meshes the parts separately; the mesh
+meshed together, as alone (Gmsh 6 + 6; Netgen by element size aims at the size and gave 11 alone, 12 together). 
+
+History (case 5), `Checks/run_history.py`, a session driven through the automation server: connected after meshing, after
+meshing only Plate_A again (its neighbours are meshed with it), with a 12-element local size, after Edit - Undo twice
+(no temporary part left), after save and open (the same mesh), and after a `-r` regeneration by PrePoMax-X. The
+saved file opens in the parity build with the connected mesh; the parity build regenerating it meshes the parts one
+by one (not connected), as PrePoMax does. Found and fixed on the way: B024 (the automation server on macOS/Linux).
+
+Not done: a solver comparison (acceptance case 6), different sizes per part (case 2 is refused, not graded), solids.
+Limits: PrePoMax itself regenerating the history meshes the parts separately; the mesh
 parts of a group go to the tree group of its first part.
 
 ## Maintainer input and problem
