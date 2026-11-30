@@ -14,6 +14,7 @@
          automation server with portable permission boundaries -->
     <Compile Include="$(MSBuildThisFileDirectory)../Controller/Host/PythonRuntime.cs;$(MSBuildThisFileDirectory)../Controller/Host/NativeTools.cs;$(MSBuildThisFileDirectory)../Controller/Host/SolverRuntime.cs;$(MSBuildThisFileDirectory)../Controller/Host/MesherMemory.cs;$(MSBuildThisFileDirectory)../Controller/Host/RpcServer.Portable.g.cs;$(MSBuildThisFileDirectory)../Controller/Host/RpcSessionInfoWriter.Portable.g.cs;$(MSBuildThisFileDirectory)../Controller/Host/OriginalCommandTools.g.cs;$(MSBuildThisFileDirectory)../Controller/Host/OriginalPersistence.cs" LinkBase="X" />
     <Compile Include="$(MSBuildThisFileDirectory)PrePoMax/XRuntime.cs" Link="XRuntime.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)PrePoMax/Progress.cs" Link="Progress.cs" />
     <EmbeddedResource Include="$(MSBuildThisFileDirectory)../Controller/Host/spatial.py" LogicalName="PrePoMaxX.SpatialPython" />
     <EmbeddedResource Include="$(MSBuildThisFileDirectory)../Persistence/allowed-types.txt" LogicalName="PrePoMaxX.AllowedTypes" />
     <PackageReference Include="CommandLineParser" Version="[2.9.1]" />

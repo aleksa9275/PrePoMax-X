@@ -3197,6 +3197,7 @@ namespace PrePoMax
                 arguments[i] = GetVisualizationArgument(brepFileNames[i], visFileNames[i]);
             }
             //
+            int completed = 0;
             Action<int, JobStatus> readVisFile = (index, jobStatus) =>
             {
                 try
@@ -3211,10 +3212,19 @@ namespace PrePoMax
                 finally
                 {
                     if (File.Exists(visFileNames[index])) File.Delete(visFileNames[index]);
+                    if (brepFileNames.Length > 1)
+                        ReportProgress(System.Threading.Interlocked.Increment(ref completed), brepFileNames.Length);
                 }
             };
-            _jobRunner.RunConcurrently("Brep", executable, arguments, workDirectory, _form.WriteDataToOutput,
-                                       readVisFile);
+            try
+            {
+                _jobRunner.RunConcurrently("Brep", executable, arguments, workDirectory, _form.WriteDataToOutput,
+                                           readVisFile);
+            }
+            finally
+            {
+                if (brepFileNames.Length > 1) ReportProgress(0, 0);
+            }
             //
             exceptions = readExceptions;
             return visualizationMeshes;
@@ -12159,7 +12169,8 @@ namespace PrePoMax
             //
             MeshBatchDirectory meshBatchDirectory = MeshBatchDirectory.Create(workDirectory);
             string batchDirectory = meshBatchDirectory.Path;
-            //
+            // The mesh items of every part are found by part id: the parts are indexed by id once for the batch (B028)
+            FeMesh.BeginPartIdLookup();
             try
             {
                 string[] uniquePartNames = partNames.Where(name => name != null).Distinct().ToArray();
@@ -12167,6 +12178,7 @@ namespace PrePoMax
                 MeshPartsTogether(ref uniquePartNames, batchDirectory, generatedMeshes, generatedMeshPartNames, errors);
                 for (int i = 0; i < uniquePartNames.Length; i++)
                 {
+                    ReportProgress(i, uniquePartNames.Length);
                     string partName = uniquePartNames[i];
                     bool keepQuadWildFilesOnFailure = false;
                     try
@@ -12246,6 +12258,8 @@ namespace PrePoMax
             }
             finally
             {
+                ReportProgress(0, 0);
+                FeMesh.EndPartIdLookup();
                 if (retainBatchDirectory)
                 {
                     meshBatchDirectory.Retain();
@@ -12286,6 +12300,11 @@ namespace PrePoMax
         partial void MeshPartsTogether(ref string[] partNames, string batchDirectory,
                                        List<GeneratedMeshData> generatedMeshes, HashSet<string> generatedMeshPartNames,
                                        List<string> errors);
+        /// <summary>
+        /// A hook of the port (B028): the parts of a long batch done so far; a total of 0 ends the report. Without an
+        /// implementation - PrePoMax on Windows - the call is removed by the compiler.
+        /// </summary>
+        partial void ReportProgress(int done, int total);
         private string GetMesherTimeLimitError()
         {
             return "The mesher was still running after the time limit of " + _settings.Meshing.MesherTimeLimit +

@@ -78,9 +78,10 @@ namespace PrePoMaxX.Features
         /// <summary>
         /// Splits the joint mesh - one part named after parts[0] - into one mesh part per geometry part, face by face:
         /// a face of the imprinted shape lies on the face of exactly one part, found from a few of its elements. The
-        /// parts keep the shared nodes.
+        /// parts keep the shared nodes. A part that gets no face - it lies wholly on other parts, as a part imported
+        /// twice does: the imprinting merges coinciding faces - is left out and returned, to be meshed on its own.
         /// </summary>
-        public static void SplitByParts(FeMesh mesh, FeMesh geometry, GeometryPart[] parts)
+        public static string[] SplitByParts(FeMesh mesh, FeMesh geometry, GeometryPart[] parts)
         {
             BasePart joint = mesh.Parts[parts[0].Name];
             Triangles[] triangles = parts.Select(part => new Triangles(geometry, part)).ToArray();
@@ -97,6 +98,10 @@ namespace PrePoMaxX.Features
                     double best = double.PositiveInfinity;
                     for (int p = 0; p < parts.Length; p++)
                     {
+                        // A part whose box is farther than the nearest part found so far cannot be nearer
+                        BoundingBox b = triangles[p].Box;
+                        if (c[0] < b.MinX - best || c[0] > b.MaxX + best || c[1] < b.MinY - best || c[1] > b.MaxY + best ||
+                            c[2] < b.MinZ - best || c[2] > b.MaxZ + best) continue;
                         double d = triangles[p].Distance(c, best);
                         if (d < best) { best = d; nearest = p; }
                     }
@@ -105,28 +110,35 @@ namespace PrePoMaxX.Features
                 int owner = Array.IndexOf(votes, votes.Max());
                 foreach (int cell in faceCells) elementIds[owner].Add(vis.CellIds[cell]);
             }
-            for (int p = 0; p < parts.Length; p++)
+            string[] empty = Enumerable.Range(0, parts.Length).Where(p => elementIds[p].Count == 0)
+                                       .Select(p => parts[p].Name).ToArray();
+            int keeper = Enumerable.Range(0, parts.Length).FirstOrDefault(p => elementIds[p].Count > 0);
+            if (elementIds[keeper].Count == 0) throw new CaeException("the joint mesh lies on none of the parts");
+            // The keeper - the first part with faces - keeps what the others do not take
+            if (keeper != 0)
             {
-                if (elementIds[p].Count == 0)
-                    throw new CaeException("no face of the joint mesh lies on the part '" + parts[p].Name + "'");
+                mesh.Parts.Remove(joint.Name);
+                joint.Name = parts[keeper].Name;
+                mesh.Parts.Add(joint.Name, joint);
             }
-            // The first part keeps what the others do not take
-            string[] setNames = new string[parts.Length - 1];
-            for (int p = 1; p < parts.Length; p++)
+            int[] others = Enumerable.Range(0, parts.Length).Where(p => p != keeper && elementIds[p].Count > 0).ToArray();
+            if (others.Length > 0)
             {
-                setNames[p - 1] = "X_Connected_" + p + "_" + Guid.NewGuid().ToString("N");
-                mesh.ElementSets.Add(setNames[p - 1], new FeElementSet(setNames[p - 1], elementIds[p].ToArray()));
-            }
-            mesh.CreatePartsFromElementSets(setNames, out _, out BasePart[] newParts);
-            for (int p = 1; p < parts.Length; p++)
-            {
-                BasePart part = newParts[p - 1];
-                mesh.Parts.Remove(part.Name);
-                part.Name = parts[p].Name;
-                mesh.Parts.Add(part.Name, part);
+                string[] setNames = others.Select(p => "X_Connected_" + p + "_" + Guid.NewGuid().ToString("N")).ToArray();
+                for (int i = 0; i < others.Length; i++)
+                    mesh.ElementSets.Add(setNames[i], new FeElementSet(setNames[i], elementIds[others[i]].ToArray()));
+                mesh.CreatePartsFromElementSets(setNames, out _, out BasePart[] newParts);
+                for (int i = 0; i < others.Length; i++)
+                {
+                    BasePart part = newParts[i];
+                    mesh.Parts.Remove(part.Name);
+                    part.Name = parts[others[i]].Name;
+                    mesh.Parts.Add(part.Name, part);
+                }
             }
             mesh.DetectFaceTypes(false);
             mesh.DetectEdgeTypes(false);
+            return empty;
         }
         /// <summary>
         /// Gives the local mesh sizes of the group's parts to the imprinted part, as Gmsh reads them: element counts of
@@ -206,6 +218,73 @@ namespace PrePoMaxX.Features
                     mapped.Add(Copy(size, size.Name + "_" + entry.Key, entry.Value, entry.Key));
             }
             return mapped;
+        }
+        /// <summary>
+        /// The default element size of each part (sizes[i] of parts[i]) at the vertices of the imprinted part that lie on
+        /// the part's edges; a vertex on the edges of several parts takes the finest of their sizes. One item per size.
+        /// The edges of the parts are found through a grid, so thousands of parts are matched in one pass.
+        /// </summary>
+        public static List<LocalMeshSize> MapDefaultSizes(FeMesh geometry, IList<GeometryPart> parts, double[] sizes,
+                                                          BasePart joint)
+        {
+            VisualizationData jointVis = joint.Visualization;
+            double tolerance = TouchTolerance * parts.Min(part => new Triangles(geometry, part).Box.GetDiagonal());
+            // The edges of the parts, each as its segments and its box, in a grid of cells
+            BoundingBox all = new BoundingBox();
+            List<(int Part, double[][][] Segments, BoundingBox Box)> partEdges = new List<(int, double[][][], BoundingBox)>();
+            for (int i = 0; i < parts.Count; i++)
+            {
+                VisualizationData vis = parts[i].Visualization;
+                for (int e = 0; e < vis.EdgeCount; e++)
+                {
+                    double[][][] segments = EdgeSegments(geometry, vis, e);
+                    BoundingBox box = new BoundingBox();
+                    foreach (double[][] segment in segments) box.IncludeCoors(segment);
+                    all.IncludeBox(box);
+                    partEdges.Add((i, segments, box));
+                }
+            }
+            double cell = Math.Max(all.GetDiagonal() / 200, 10 * tolerance);
+            Func<double, long> index = value => (long)Math.Floor(value / cell);
+            Dictionary<(long, long, long), List<int>> grid = new Dictionary<(long, long, long), List<int>>();
+            for (int k = 0; k < partEdges.Count; k++)
+            {
+                BoundingBox b = partEdges[k].Box;
+                for (long x = index(b.MinX - tolerance); x <= index(b.MaxX + tolerance); x++)
+                    for (long y = index(b.MinY - tolerance); y <= index(b.MaxY + tolerance); y++)
+                        for (long z = index(b.MinZ - tolerance); z <= index(b.MaxZ + tolerance); z++)
+                        {
+                            if (!grid.TryGetValue((x, y, z), out List<int> list)) grid[(x, y, z)] = list = new List<int>();
+                            list.Add(k);
+                        }
+            }
+            // Each vertex of the imprinted part takes the finest size of the part edges it lies on. Sizes at vertices,
+            // not numbers of elements on edges: a structured (transfinite) face needs equal numbers on its opposite
+            // sides, which fixed numbers from the sizes of different parts would not give; Gmsh fits them to sizes
+            Dictionary<int, double> sizeById = new Dictionary<int, double>();
+            for (int v = 0; v < jointVis.VertexNodeIds.Length; v++)
+            {
+                double[] q = geometry.Nodes[jointVis.VertexNodeIds[v]].Coor;
+                if (!grid.TryGetValue((index(q[0]), index(q[1]), index(q[2])), out List<int> candidates)) continue;
+                double best = double.PositiveInfinity;
+                foreach (int k in candidates)
+                {
+                    double size = sizes[partEdges[k].Part];
+                    if (size < best && SegmentsDistance(q, partEdges[k].Segments) < tolerance) best = size;
+                }
+                if (!double.IsPositiveInfinity(best))
+                    sizeById[FeMesh.GetGeometryId(v, (int)GeometryType.Vertex, joint.PartId)] = best;
+            }
+            List<LocalMeshSize> items = new List<LocalMeshSize>();
+            foreach (var bySize in sizeById.GroupBy(entry => entry.Value).OrderByDescending(g => g.Key))
+            {
+                LocalMeshSize item = new LocalMeshSize("X_Default_Size_" + items.Count);
+                item.Type = LocalMeshSizeTypeEnum.ElementSize;
+                item.MeshSize = bySize.Key;
+                item.CreationIds = bySize.Select(entry => entry.Key).ToArray();
+                items.Add(item);
+            }
+            return items;
         }
         static LocalMeshSize Copy(LocalMeshSize size, string name, List<int> ids, int numOfElements)
         {

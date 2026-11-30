@@ -99,6 +99,8 @@ namespace CaeResults
                         foreach (double sortedTime in sortedTimes)
                         {
                             resultFileNames = Directory.GetFiles(timeResultFolderNames[sortedTime]);
+                            // In the order of their names, as Windows lists them (macOS and Linux in no fixed order)
+                            Array.Sort(resultFileNames, StringComparer.OrdinalIgnoreCase);
                             foreach (var resultFileName in resultFileNames)
                             {
                                 try
@@ -217,6 +219,8 @@ namespace CaeResults
                 {
                     variableNamesHash.Clear();
                     resultFileNames = Directory.GetFiles(timeResultFolderNames[sortedTime]);
+                    // In the order of their names, as Windows lists them (macOS and Linux in no fixed order)
+                    Array.Sort(resultFileNames, StringComparer.OrdinalIgnoreCase);
                     foreach (var resultFileName in resultFileNames)
                     {
                         header = GetHeaderFromFile(resultFileName);

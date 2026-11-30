@@ -1,0 +1,44 @@
+# Linux packages of both builds (D071, D072): PrePoMax-X and the parity build PrePoMax-linux, built from source in the
+# container of X/Build/Linux/build-package.sh on a self-hosted Forgejo runner with Podman (x86-64 or ARM64; the
+# package is made for the runner's architecture). Started by hand only; GitHub ignores this folder.
+#
+# The work folder stays on the runner between runs, so the native stages (VTK, OpenCASCADE, CalculiX, ...) are built
+# once and reused. Publishing to a release branch is a separate, deliberate step:
+#   python3 X/Build/release_branch.py --archive <tar.gz> --branch <release branch> --readme ... --notice ... --push
+name: Linux packages
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: Runner label (a Linux host with Podman, 16 GB of memory, 30 GB of disk)
+        default: linux-podman
+      flavors:
+        description: Builds to package (x = PrePoMax-X, parity = PrePoMax-linux)
+        default: x parity
+      jobs:
+        description: Parallel build jobs (empty = the number of CPUs)
+        default: ''
+jobs:
+  package:
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 720
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Build both packages in the build container
+        env:
+          FLAVORS: ${{ inputs.flavors }}
+          JOBS: ${{ inputs.jobs }}
+        run: |
+          [ -n "$JOBS" ] || unset JOBS
+          bash X/Build/Linux/build-package.sh "$HOME/prepomax-x-build"
+      - name: Checksums
+        run: cd "$HOME/prepomax-x-build/out" && sha256sum PrePoMax-*.tar.gz | tee SHA256SUMS
+      - uses: actions/upload-artifact@v3
+        with:
+          name: linux-packages
+          path: |
+            ~/prepomax-x-build/out/PrePoMax-*.tar.gz
+            ~/prepomax-x-build/out/SHA256SUMS
+          retention-days: 14

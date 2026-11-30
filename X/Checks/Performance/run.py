@@ -23,7 +23,8 @@ def main():
     p.add_argument('--work', type=Path, required=True)
     p.add_argument('--count', type=int, default=100000)
     p.add_argument('--import', dest='imports', type=Path, nargs='*', default=[], help='more CAD files to import')
-    p.add_argument('--mode', choices=['point', 'area', 'tree'], default='point')
+    p.add_argument('--mode', choices=['point', 'area', 'tree', 'mesh'], default='point',
+                   help='mesh: mesh every geometry part with the default mesh items and time it')
     p.add_argument('--gui', action='store_true', help='with the main window (the view paints as in use)')
     p.add_argument('--repeat-imports', type=int, default=1, help='import the --import files this many times')
     p.add_argument('--box', type=int, default=20, help='parts in a box of the area mode')
@@ -42,6 +43,26 @@ def main():
                 "form = [f for f in Application.OpenForms if f.GetType().Name == 'FrmMain'][0]",
                 'form.Controller.ImportFile(' + repr(str(model.resolve())) + ', False)']))
             imported.setdefault(model.name, []).append(round(time.time() - start, 2))
+        if a.mode == 'mesh':
+            start = time.time()
+            # A meshing longer than the server's call limit goes on; the session is asked until it is idle
+            answer = session.call('exec', {'source': 'pmx.model.mesh.generate([p.name for p in pmx.model.geometry.parts])',
+                                           'timeout': 600})
+            output = answer.get('output', '')
+            while not session.call('status')['isIdle']:
+                time.sleep(2)
+            meshed = round(time.time() - start, 2)
+            report = json.loads(session.exec('\n'.join([
+                'import json',
+                'from System.Windows.Forms import Application',
+                "form = [f for f in Application.OpenForms if f.GetType().Name == 'FrmMain'][0]",
+                'mesh = form.Controller.Model.Mesh',
+                'print(json.dumps({"parts": len(list(pmx.model.geometry.parts)), "mesh_parts": mesh.Parts.Count, '
+                '"elements": mesh.Elements.Count}))'])).strip().splitlines()[-1])
+            report.update({'mode': 'mesh', 'mesh_s': meshed, 'open_s': round(opened, 2), 'import_s': imported,
+                           'connected': [l for l in output.splitlines() if l.startswith('Connected meshing')][:5]})
+            print(json.dumps(report))
+            return
         output = session.exec('BENCHMARK_COUNT = %d\nBENCHMARK_MODE = %r\nBENCHMARK_BOX = %d\n' %
                               (a.count, a.mode, a.box) + (HERE / 'Selection_Benchmark.py').read_text())
         start = time.time()

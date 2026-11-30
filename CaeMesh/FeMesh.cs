@@ -4786,9 +4786,10 @@ namespace CaeMesh
             PartIdLookup lookup = GetPartIdLookup();
             if (lookup != null)
             {
+                // An id the index does not hold is searched for below: a part may have replaced another since
                 List<int> indices;
-                if (!lookup.IndicesById.TryGetValue(id, out indices)) return null;
-                if (IsPartIdLookupCurrent(lookup, indices[0], id)) return lookup.Parts[indices[0]];
+                if (lookup.IndicesById.TryGetValue(id, out indices) && IsPartIdLookupCurrent(lookup, indices[0], id))
+                    return lookup.Parts[indices[0]];
             }
             // Find the part
             BasePart part = null;
@@ -4827,7 +4828,7 @@ namespace CaeMesh
                 bool current = true;
                 foreach (var id in idsHash)
                 {
-                    if (!lookup.IndicesById.TryGetValue(id, out indices)) continue;
+                    if (!lookup.IndicesById.TryGetValue(id, out indices)) { current = false; break; }
                     foreach (var index in indices)
                     {
                         if (!IsPartIdLookupCurrent(lookup, index, id)) { current = false; break; }

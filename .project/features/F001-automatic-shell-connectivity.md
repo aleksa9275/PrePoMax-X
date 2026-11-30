@@ -24,8 +24,12 @@ the smaller part's size. Touching parts that already have a mesh are meshed agai
   length; edges the imprinting made get nothing, as they had nothing.
 
 Conditions, otherwise the parts are meshed one by one as in PrePoMax and the output says why: one mesher for the
-group (no QuadWild, Mmg or thickened shell); one set of meshing parameters: none of the parts has its own (the group
-takes the finest of their defaults, so no part is coarser than meshed alone) or all have equal ones.
+group (no QuadWild, Mmg or thickened shell); one set of meshing parameters: none of the parts has its own, or all
+have equal ones. Parts without parameters of their own keep their own default size (B028): by Gmsh the group's
+maximum is the coarsest default and each part's default is given at the vertices of its edges (the finest where parts
+meet; sizes, not numbers of elements, so structured faces still get equal numbers on opposite sides; the user's local
+sizes are given after and win); Netgen takes the finest default for the whole group. Before B028 the
+Gmsh group took the finest default too, so a ship's hull was meshed at the size of its smallest bracket.
 `PREPOMAXX_CONNECTED_MESHING=0` switches it off.
 
 Verified: `X/Features/ConnectedMeshing/Checks/run.py` on the local macOS app: two plates sharing an edge and a web

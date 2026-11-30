@@ -3005,9 +3005,14 @@ namespace CaeModel
             GeometryPart part;
             int[] meshablePartIds;
             HashSet<int> selectedPartIds = new HashSet<int>(FeMesh.GetPartIdsFromGeometryIds(meshSetupItem.CreationIds));
+            bool sweep = meshSetupItem is SweepMesh;
             foreach (var entry in _geometry.Parts)
             {
                 part = entry.Value as GeometryPart;
+                // Another item than a sweep covers a part only if it selects all of it: a part that is not a compound
+                // and is not selected is passed before the costly search for its compound (B028)
+                if (part != null && !sweep && !(part is CompoundGeometryPart) && !selectedPartIds.Contains(part.PartId))
+                    continue;
                 if (part == null || GetCompoundPartOfSubPart(part.Name) != null) continue;
                 //
                 meshablePartIds = _geometry.GetPartIdsFomPartNames(

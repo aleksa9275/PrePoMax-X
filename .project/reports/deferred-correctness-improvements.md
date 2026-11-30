@@ -161,6 +161,7 @@ No engineering algorithm or tolerance changed. B011 remains failed.
 ## Folder listings in the order of the file system (30 November 2026, B026)
 
 `Directory.GetFiles` lists a folder in name order on Windows (NTFS) and in no fixed order on macOS (APFS) and Linux.
-B026 (`Controller.SplitAssembly`, the part names of a split CAD import) is fixed by sorting. Still to review for an
-order the results depend on: `CaeResults/FileInOut/Input/OpenFoam/OpenFoamFileReader.cs` (the result files of a time
-folder) and `CaeGlobals/Tools.cs` line 148.
+B026 (`Controller.SplitAssembly`, the part names of a split CAD import) is fixed by sorting. Reviewed in B028: the
+OpenFOAM reader adds result fields in the order of the files of a time folder - sorted now, as Windows lists them;
+`CaeGlobals.Tools.GetNonExistentRandomFileName` only looks for a name collision (order does not matter; it compares
+full paths with the random name, so it never finds one - harmless, a new random name is unlikely to exist).

@@ -14,8 +14,10 @@
 //   The parts' mesh items and the group's meshing parameters are given to it for the meshing, and their local mesh
 //   sizes are moved onto its edges and vertices (ConnectedMeshing.MapLocalMeshSizes).
 // A group goes together only where the result cannot change what the user set: one mesher for all of its parts, and
-// one set of meshing parameters (none of the parts has its own - the group takes the finest of their defaults, so no
-// part is meshed coarser than alone - or all have equal ones). Anything else is meshed part by part, as in PrePoMax, and the output
+// one set of meshing parameters (none of the parts has its own, or all have equal ones). Parts without parameters of
+// their own keep their own default size by Gmsh: the group's maximum is the coarsest default, and each part's default
+// is given at the vertices of its edges (the finest where parts meet), so the hull of a ship is not meshed at the size
+// of its smallest bracket (B028). Netgen takes the finest default for the whole group. Anything else is meshed part by part, as in PrePoMax, and the output
 // says why. Touching parts that already have a mesh are meshed again with the selected parts, so a joint is never
 // left half connected. PMX files keep the original types: PrePoMax opens the file with the connected mesh in it.
 using System;
@@ -71,7 +73,8 @@ namespace PrePoMax
                         throw new CaeException("The mesh part '" + duplicate + "' is generated twice.");
                     generatedMeshPartNames.UnionWith(generatedMesh.Mesh.Parts.Keys);
                     generatedMeshes.Add(generatedMesh);
-                    meshedTogether.UnionWith(group);
+                    // The parts the joint mesh covers; a part it left out is meshed on its own below
+                    meshedTogether.UnionWith(generatedMesh.GeometryPartNames);
                 }
                 catch (Exception ex)
                 {
@@ -189,6 +192,18 @@ namespace PrePoMax
             }
             return null;
         }
+        /// <summary>The default meshing parameters of the group's parts, in their order, when none of them has
+        /// parameters of its own; null otherwise.</summary>
+        private MeshingParameters[] GetDefaultMeshingParametersOfGroup(string[] group)
+        {
+            var noItems = new CaeGlobals.OrderedDictionary<string, MeshSetupItem>("Connected meshing");
+            MeshingParameters[] own = group.Select(name => GetPartMeshingParameters(name)).ToArray();
+            for (int i = 0; i < group.Length; i++)
+            {
+                if (!MeshingParameters.Equals(own[i], GetPartMeshingParameters(group[i], noItems))) return null;
+            }
+            return own;
+        }
         /// <summary>The active local mesh sizes that select something of the group's parts.</summary>
         private LocalMeshSize[] GetLocalMeshSizesOfGroup(string[] group)
         {
@@ -291,6 +306,13 @@ namespace PrePoMax
                 // The mesh items of the parts and the parameters of the group, for the imprinted shape
                 MeshingParameters parameters;
                 GetConnectedMeshingProblem(group, out parameters);
+                MeshingParameters[] defaults = GetDefaultMeshingParametersOfGroup(group);
+                if (defaults != null)
+                {
+                    parameters = parameters.DeepCopy();
+                    parameters.MaxH = defaults.Max(item => item.MaxH);
+                    parameters.MinH = defaults.Min(item => item.MinH);
+                }
                 foreach (MeshSetupItem item in GetUserMesherSetupItems(group[0]).Concat(new[] { parameters }))
                 {
                     MeshSetupItem copy = item.DeepClone();
@@ -306,6 +328,12 @@ namespace PrePoMax
                 {
                     sizes = ConnectedMeshing.MapLocalMeshSizes(_model.Geometry, GetLocalMeshSizesOfGroup(group), parts,
                                                                joint);
+                    // Each part's own default size at its vertices, before the user's sizes, which are given after it
+                    // and so take precedence where both size a vertex
+                    if (defaults != null)
+                        sizes.InsertRange(0, ConnectedMeshing.MapDefaultSizes(_model.Geometry, parts,
+                                                                              defaults.Select(item => item.MaxH).ToArray(),
+                                                                              joint));
                 }
                 finally
                 {
@@ -344,14 +372,24 @@ namespace PrePoMax
         {
             // Give every face of the joint mesh to the part it lies on
             string[] group = parts.Select(part => part.Name).ToArray();
+            string[] empty;
             SuppressExplodedView(group);
             try
             {
-                ConnectedMeshing.SplitByParts(mesh, _model.Geometry, parts);
+                empty = ConnectedMeshing.SplitByParts(mesh, _model.Geometry, parts);
             }
             finally
             {
                 ResumeExplodedViews(false);
+            }
+            if (empty.Length > 0)
+            {
+                // A part lying wholly on others (imported twice, for example) is meshed on its own, as in PrePoMax
+                _form.WriteDataToOutput("Connected meshing: " + empty.Length + " part(s) lie wholly on other parts and " +
+                                        "are meshed on their own: " + string.Join(", ", empty.Take(20)) +
+                                        (empty.Length > 20 ? ", ..." : "") + ". Check whether they were imported twice.");
+                parts = parts.Where(part => !empty.Contains(part.Name)).ToArray();
+                group = parts.Select(part => part.Name).ToArray();
             }
             foreach (GeometryPart part in parts)
                 _form.WriteDataToOutput(part.Name + ": " + mesh.Parts[part.Name].Labels.Length + " elements");

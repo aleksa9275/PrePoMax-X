@@ -212,6 +212,8 @@ namespace PrePoMaxX.FrontEnd
                         bar.Width = Math.Max(60, progress.Size.Width);
                         bar.IsIndeterminate = progress.Style == WinForms.ProgressBarStyle.Marquee;
                         bar.Minimum = progress.Minimum; bar.Maximum = progress.Maximum; bar.Value = progress.Value;
+                        // A batch that reports how far it has come shows the share done (B028)
+                        bar.ShowProgressText = !bar.IsIndeterminate && progress.Value > progress.Minimum;
                     });
                 }
                 case WinForms.ToolStripLabel label:

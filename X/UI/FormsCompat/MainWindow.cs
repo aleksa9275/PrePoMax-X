@@ -74,10 +74,11 @@ namespace System.Windows.Forms
         public ProgressBar ProgressBar { get; } = new ProgressBar();
         public bool AutoSize { get; set; } = true;
         public int MarqueeAnimationSpeed { get => ProgressBar.MarqueeAnimationSpeed; set => ProgressBar.MarqueeAnimationSpeed = value; }
-        public ProgressBarStyle Style { get => ProgressBar.Style; set => ProgressBar.Style = value; }
-        public int Minimum { get => ProgressBar.Minimum; set => ProgressBar.Minimum = value; }
-        public int Maximum { get => ProgressBar.Maximum; set => ProgressBar.Maximum = value; }
-        public int Value { get => ProgressBar.Value; set => ProgressBar.Value = value; }
+        // A change is shown by the strip's renderer, as the other items' changes are
+        public ProgressBarStyle Style { get => ProgressBar.Style; set { if (ProgressBar.Style == value) return; ProgressBar.Style = value; NotifyItem(); } }
+        public int Minimum { get => ProgressBar.Minimum; set { if (ProgressBar.Minimum == value) return; ProgressBar.Minimum = value; NotifyItem(); } }
+        public int Maximum { get => ProgressBar.Maximum; set { if (ProgressBar.Maximum == value) return; ProgressBar.Maximum = value; NotifyItem(); } }
+        public int Value { get => ProgressBar.Value; set { if (ProgressBar.Value == value) return; ProgressBar.Value = value; NotifyItem(); } }
     }
 
     public enum ToolStripDropDownCloseReason { AppFocusChange, AppClicked, ItemClicked, Keyboard, CloseCalled }

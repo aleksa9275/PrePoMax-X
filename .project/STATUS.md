@@ -4,6 +4,11 @@ _Replace this file as work progresses; history is in git and `.project/history/`
 
 ## Where we are (30 November 2026)
 
+- **B028: meshing 2909 parts (the maintainer's pontoon) 30+ min → about 5 min, connected.** Truncated large CAD data
+  (`StringCompressor` single `Read` on .NET 6+), id lookups and a cubic item check in the batch, the connected group
+  meshed at its smallest part's size, duplicate parts breaking the group; progress bar for long batches; folder
+  listings of the OpenFOAM reader sorted. Linux: `.forgejo/workflows/linux-packages.yml` (manual) and
+  `X/Build/release_branch.py` for any package. Follow-up: Gmsh with OpenMP (one core today).
 - **B026 fixed, B027 fixed (smoothness with the window open).** B026 was in the port: the shells of a split CAD import
   were named in the folder-listing order of macOS, which changes from import to import, so Undo and regeneration acted
   on other parts; `SplitAssembly` sorts the files as Windows lists them (`run_history.py` 6/6). B027: a model-tree
