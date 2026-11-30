@@ -31,7 +31,8 @@ import subprocess
 import tarfile
 from pathlib import Path
 
-from package_mac import DOTNET_RUNTIME, MIT, NUGET, ROOT, build_paths, check_runtime, copy_ui_resources, run, sha
+from package_mac import (DOTNET_RUNTIME, MIT, NUGET, ROOT, build_paths, check_runtime, copy_ui_resources, gmsh_runtime,
+                         run, sha)
 
 BUILD_IMAGE = 'prepomax-x-build:24.04'
 
@@ -46,6 +47,8 @@ def main():
     p.add_argument('--highs', type=Path, required=True,
                    help='HiGHS 1.16.0 (highs.dll.so) from X/Build/Highs on Linux (3.0.2 replaced lp_solve by HiGHS)')
     p.add_argument('--netgen', type=Path, help='a NetGenMesher runtime of X/Build/NativeCad (default: the one of --p1)')
+    p.add_argument('--gmsh', type=Path, help='a Gmsh runtime of X/Build/Gmsh (runtime/ with gmsh-build.json; B028: '
+                   'with OpenMP); default: the one of --p1')
     p.add_argument('--quadwild', type=Path, default=ROOT / 'X/Build/artifacts/quadwild-linux-arm64/runtime')
     p.add_argument('--output', type=Path, required=True)
     p.add_argument('--archive', action='store_true')
@@ -130,7 +133,10 @@ def main():
         if sha(p1 / tool['path']) != tool['sha256']:
             raise SystemExit(f'{tool["path"]} does not match the P1 manifest')
         tools[ident] = {'path': tool['path'], 'sha256': tool['sha256']}
-    for name in ('Mmg', 'gmsh', 'lib3mf') + (() if a.netgen else ('Netgen',)):
+    if a.gmsh:
+        gmsh_file, gmsh_sha = gmsh_runtime(a.gmsh)
+        shutil.copytree(a.gmsh.resolve(), root / 'tools/gmsh', symlinks=True)
+    for name in ('Mmg', 'lib3mf') + (() if a.gmsh else ('gmsh',)) + (() if a.netgen else ('Netgen',)):
         shutil.copytree(p1 / 'tools' / name, root / 'tools' / name, symlinks=True)
     if a.netgen:
         shutil.copytree(a.netgen.resolve(), root / 'tools/Netgen', symlinks=True,
@@ -148,7 +154,7 @@ def main():
     shutil.copy2(original / 'Tools/abqodb_to_ccxfrd.py', root / 'tools/Tools/abqodb_to_ccxfrd.py')
     tools['\\Tools\\abqodb_to_ccxfrd.py'] = {'path': 'tools/Tools/abqodb_to_ccxfrd.py', 'sha256': sha(root / 'tools/Tools/abqodb_to_ccxfrd.py')}
     release_files['tools/Tools/abqodb_to_ccxfrd.py'] = tools['\\Tools\\abqodb_to_ccxfrd.py']['sha256']
-    gmsh = package['components']['gmsh']
+    gmsh = ({'file': 'tools/gmsh/' + gmsh_file, 'sha256': gmsh_sha} if a.gmsh else package['components']['gmsh'])
     if sha(root / gmsh['file']) != gmsh['sha256']:
         raise SystemExit('Gmsh does not match the P1 manifest')
 

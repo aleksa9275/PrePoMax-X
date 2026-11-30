@@ -33,4 +33,12 @@ empty; `X/App/PrePoMax/Progress.cs`).
 
 Measured (local app, no window, all eight files, `X/Checks/Performance/run.py --mode mesh`): grouping 3 min 15 s →
 2 s; the whole batch 293 s (the 692 duplicate parts one by one 153 s, the connected joint of the rest about 2 min),
-501 000 elements. Still single-threaded: our Gmsh 4.13 build has no OpenMP, so one Gmsh meshes the joint on one core.
+501 000 elements. Without the duplicate file (seven files, 2217 parts): the whole batch 92 s, connected.
+
+**Multithreaded Gmsh was tried and left off (maintainer's decision, 30 November).** Gmsh 4.13 built with OpenMP
+(`X/Build/Gmsh`, Homebrew libomp beside the library) and `General.NumThreads` 18: the 1D step took 4.7 s instead of
+0.18 s (81 s of CPU: contention in PrePoMax's callbacks into .NET, the size field and the logger), the connected
+joint failed after 1D, and the parts meshed one by one took 533 s instead of about 260 s. With one thread the same
+library meshed the pontoon connected. The package keeps the single-threaded Gmsh of P1. Kept from the attempt: the
+recipe builds without Git (Gmsh had added the hash of the surrounding repository to its version, which the runtime
+refuses) and checks the version; the packagers take a Gmsh runtime with `--gmsh`.

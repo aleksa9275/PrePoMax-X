@@ -44,6 +44,7 @@ def main():
     p.add_argument('--vtk-native', type=Path, default=ROOT / 'X/Build/artifacts/vtk-mac-arm64-302/vtkNative/runtime')
     p.add_argument('--highs', type=Path, default=ROOT / 'X/Build/artifacts/highs-mac-arm64/runtime/highs.dll.dylib')
     p.add_argument('--netgen', type=Path, help='a NetGenMesher runtime of X/Build/NativeCad (default: the package\'s)')
+    p.add_argument('--gmsh', type=Path, help='a Gmsh runtime of X/Build/Gmsh with gmsh-build.json (default: the package\'s)')
     p.add_argument('--quadwild', type=Path, default=ROOT / 'X/Build/artifacts/quadwild-mac-arm64/runtime')
     p.add_argument('--work-directory', type=Path, help='The solver work directory (default: <output>/work)')
     p.add_argument('--flavor', choices=('x', 'parity'), default='x',
@@ -110,9 +111,15 @@ def main():
     (profiles / 'tools.json').write_text(json.dumps(tools, indent=2) + '\n')
 
     # The runtime profile and the original settings with the solver
-    gmsh = resources / package['components']['gmsh']['file']
-    if sha(gmsh) != package['components']['gmsh']['sha256']:
-        raise SystemExit('Gmsh does not match the package manifest')
+    if a.gmsh:
+        profile = json.loads((a.gmsh.resolve() / 'gmsh-build.json').read_text())
+        gmsh = next(p for p in a.gmsh.resolve().iterdir() if p.name.startswith('libgmsh.') and not p.is_symlink())
+        if sha(gmsh) != profile['librarySha256']:
+            raise SystemExit('Gmsh does not match its gmsh-build.json')
+    else:
+        gmsh = resources / package['components']['gmsh']['file']
+        if sha(gmsh) != package['components']['gmsh']['sha256']:
+            raise SystemExit('Gmsh does not match the package manifest')
     solver = a.solver.resolve()
     run('dotnet', ROOT / 'X/App/Configure/bin/Release/net11.0/PrePoMaxX.Configure.dll', '--app', app,
         '--python', profiles / 'python.json', '--native-tools', profiles / 'tools.json',

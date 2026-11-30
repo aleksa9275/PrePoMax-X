@@ -78,6 +78,9 @@ def main():
         run(['cmake', '-S', out / 'source' / lock['gmsh']['root'], '-B', out / 'gmsh-build',
              '-DCMAKE_POLICY_VERSION_MINIMUM=3.5', '-DCMAKE_BUILD_TYPE=Release',
              '-DCMAKE_PREFIX_PATH=' + str(occt), '-DENABLE_BUILD_SHARED=ON',
+             # Without Git: Gmsh would add the hash of a repository around the workspace to its version, which the
+             # runtime compares with the pinned version ("4.13.0-git-<hash>" is refused)
+             '-DCMAKE_DISABLE_FIND_PACKAGE_Git=ON',
              '-DENABLE_OCC=ON', '-DENABLE_OCC_STATIC=ON', '-DENABLE_OCC_CAF=OFF',
              '-DENABLE_FLTK=OFF', '-DENABLE_OPENMP=OFF', '-DENABLE_MPI=OFF',
              '-DENABLE_PETSC=OFF', '-DENABLE_SLEPC=OFF', '-DENABLE_MED=OFF',
@@ -85,6 +88,8 @@ def main():
         options = (out / 'gmsh-build/src/common/GmshConfig.h').read_text()
         if '#define HAVE_OCC' not in options:
             raise ValueError('Gmsh configured without the required OCCT kernel')
+        if '"' + lock['gmsh']['version'] + '"' not in (out / 'gmsh-build/src/common/GmshVersion.h').read_text():
+            raise ValueError('Gmsh would report another version than ' + lock['gmsh']['version'])
         run(['cmake', '--build', out / 'gmsh-build', '--target', 'shared', '--parallel', args.jobs])
         extension = 'libgmsh.4.13.0.dylib' if platform.system() == 'Darwin' else 'libgmsh.so.4.13.0'
         library = out / 'runtime' / extension

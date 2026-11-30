@@ -209,6 +209,20 @@ def make_icns(icon, target, work):
     shutil.rmtree(work)
 
 
+def gmsh_runtime(folder):
+    """A Gmsh runtime of X/Build/Gmsh (runtime/: the library, its OpenMP runtime, gmsh-build.json), checked against its
+    receipt; returns the library's file name and fingerprint."""
+    folder = Path(folder).resolve()
+    profile = json.loads((folder / 'gmsh-build.json').read_text())
+    library = next(p for p in folder.iterdir() if p.name.startswith('libgmsh.') and not p.is_symlink())
+    if sha(library) != profile['librarySha256']:
+        raise SystemExit(f'{library} does not match its gmsh-build.json')
+    openmp = profile.get('openmp')
+    if openmp and sha(folder / openmp['file']) != openmp['sha256']:
+        raise SystemExit(f'{openmp["file"]} does not match its gmsh-build.json')
+    return library.name, profile['librarySha256']
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('--p1', type=Path, required=True, help='the native components: X/Build/package_ui.py output folder (or the P1 PrePoMax-X.app)')
@@ -216,6 +230,8 @@ def main():
     p.add_argument('--vtk-native', type=Path, default=ROOT / 'X/Build/artifacts/vtk-mac-arm64-302/vtkNative/runtime')
     p.add_argument('--highs', type=Path, default=ROOT / 'X/Build/artifacts/highs-mac-arm64/runtime/highs.dll.dylib',
                    help='HiGHS 1.16.0 from X/Build/Highs (3.0.2 replaced lp_solve by HiGHS)')
+    p.add_argument('--gmsh', type=Path, help='a Gmsh runtime of X/Build/Gmsh (runtime/ with gmsh-build.json; B028: '
+                   'with OpenMP); default: the one of --p1')
     p.add_argument('--netgen', type=Path, help='a NetGenMesher runtime of X/Build/NativeCad (bin, lib, licenses); '
                    'default: the one of --p1')
     p.add_argument('--original', type=Path, required=True,
@@ -293,8 +309,11 @@ def main():
         if sha(p1 / tool['path']) != tool['sha256']:
             raise SystemExit(f'{tool["path"]} does not match the P1 manifest')
         tools[ident] = {'path': tool['path'], 'sha256': tool['sha256']}
-    for name in ('Mmg', 'gmsh', 'lib3mf') + (() if a.netgen else ('Netgen',)):
+    for name in ('Mmg', 'lib3mf') + (() if a.gmsh else ('gmsh',)) + (() if a.netgen else ('Netgen',)):
         shutil.copytree(p1 / 'tools' / name, res / 'tools' / name, symlinks=True)
+    if a.gmsh:
+        gmsh_file, gmsh_sha = gmsh_runtime(a.gmsh)
+        shutil.copytree(a.gmsh.resolve(), res / 'tools/gmsh', symlinks=True)
     if a.netgen:
         netgen = a.netgen.resolve()
         shutil.copytree(netgen, res / 'tools/Netgen', symlinks=True,
@@ -311,9 +330,9 @@ def main():
     release_files['tools/Tools/abqodb_to_ccxfrd.py'] = tools['\\Tools\\abqodb_to_ccxfrd.py']['sha256']
     for exe in ('quadwild.exe', 'quad_from_patches.exe'):
         tools['\\Meshers\\QuadWild\\' + exe] = {'path': 'tools/QuadWild/' + exe, 'sha256': sha(res / 'tools/QuadWild' / exe)}
-    gmsh = package['components']['gmsh']
+    gmsh = ({'file': 'tools/gmsh/' + gmsh_file, 'sha256': gmsh_sha} if a.gmsh else package['components']['gmsh'])
     if sha(res / gmsh['file']) != gmsh['sha256']:
-        raise SystemExit('Gmsh does not match the P1 manifest')
+        raise SystemExit('Gmsh does not match its manifest')
 
     # CalculiX: the local app's build, relocated
     solver_id = relocate_solver(a.solver.resolve(), res / 'solver/bin')
