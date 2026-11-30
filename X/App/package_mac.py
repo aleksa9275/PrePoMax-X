@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Builds PrePoMax-X.app for macOS ARM64 (M3-1a): the original application (X/App) on the Avalonia front end, with no
-PyQt and no installed .NET needed.
+PyQt and no installed .NET needed. With --flavor parity it builds PrePoMax-mac.app instead, the parity build of D071
+(X/App/PrePoMax: the original code without X/Features), which keeps its data in a folder of its own.
 
-  python3 X/App/package_mac.py --p1 <PrePoMax-X.app of P1> --output DIR [--zip]
+  python3 X/App/package_mac.py --p1 <PrePoMax-X.app of P1> --output DIR [--flavor x|parity] [--zip]
 
 Contents/Resources:
   app/      X/App published self-contained for osx-arm64 (.NET runtime included), the vtkNative runtime, HiGHS,
@@ -14,7 +15,8 @@ Contents/Resources:
             it and their load paths made relative (relocation.json records the original fingerprints)
   launch.py X/App/bundle_launch.py: clones app/ into ~/Library/Application Support/PrePoMax-X and configures it
   Licenses/ the license texts; NOTICE.md lists the components
-The bundle is signed ad hoc (not notarized). --zip writes PrePoMax-X-macos-arm64.zip beside it (ditto).
+The bundle is signed ad hoc (not notarized). --zip writes PrePoMax-X-macos-arm64.zip (PrePoMax-mac-macos-arm64.zip)
+beside it (ditto).
 """
 import argparse
 import hashlib
@@ -221,11 +223,15 @@ def main():
     p.add_argument('--quadwild', type=Path, default=ROOT / 'X/Build/artifacts/quadwild-mac-arm64/runtime')
     p.add_argument('--output', type=Path, required=True)
     p.add_argument('--zip', action='store_true')
+    p.add_argument('--flavor', choices=('x', 'parity'), default='x',
+                   help='x: PrePoMax-X (X/App/PrePoMaxX, with X/Features); parity: PrePoMax-mac (X/App/PrePoMax), D071')
     a = p.parse_args()
     # P1's PrePoMax-X.app (Contents/Resources) or a component folder of X/Build/package_ui.py
     p1 = a.p1.resolve() / 'Contents/Resources' if (a.p1 / 'Contents/Resources').is_dir() else a.p1.resolve()
     package = json.loads((p1 / 'package.json').read_text())
-    bundle = a.output.resolve() / 'PrePoMax-X.app'
+    # D071: PrePoMax-X ships the features of X/Features; PrePoMax-mac is the parity build of the original code
+    name, project = ('PrePoMax-X', 'PrePoMaxX') if a.flavor == 'x' else ('PrePoMax-mac', 'PrePoMax')
+    bundle = a.output.resolve() / (name + '.app')
     if bundle.exists():
         shutil.rmtree(bundle)
     res = bundle / 'Contents/Resources'
@@ -242,9 +248,9 @@ def main():
     # Configure first: it references the parity PrePoMax project (the settings types both builds share), and its
     # publish would put the parity PrePoMax.dll over PrePoMax-X's (D071)
     run('dotnet', 'publish', ROOT / 'X/App/Configure/Configure.csproj', '-o', app, *publish)
-    run('dotnet', 'publish', ROOT / 'X/App/PrePoMaxX/PrePoMaxX.csproj', '-o', app, *publish)
-    if sha(app / 'PrePoMax.dll') != sha(ROOT / 'X/App/PrePoMaxX/obj/Release/net10.0/osx-arm64/PrePoMax.dll'):
-        raise SystemExit('The application folder does not hold the PrePoMax-X assembly')
+    run('dotnet', 'publish', ROOT / f'X/App/{project}/{project}.csproj', '-o', app, *publish)
+    if sha(app / 'PrePoMax.dll') != sha(ROOT / f'X/App/{project}/obj/Release/net10.0/osx-arm64/PrePoMax.dll'):
+        raise SystemExit(f'The application folder does not hold the {name} assembly')
     check_runtime(app, 'osx-arm64')
     for item in a.vtk_native.resolve().iterdir():
         if item.is_file() and not item.name.startswith('vtkControl.'):
@@ -333,10 +339,10 @@ def main():
 
     # Launcher, manifest, Info.plist
     shutil.copy2(ROOT / 'X/App/bundle_launch.py', res / 'launch.py')
-    make_icns(ROOT / 'PrePoMax/main.ico', res / 'PrePoMax-X.icns', a.output.resolve() / 'icon-work')
+    make_icns(ROOT / 'PrePoMax/main.ico', res / (name + '.icns'), a.output.resolve() / 'icon-work')
     build_id = revision[:12] + '-' + hashlib.sha256(b''.join(sha(f).encode() for f in sorted(app.rglob('*')) if f.is_file())).hexdigest()[:12]
     (res / 'bundle.json').write_text(json.dumps({
-        'schemaVersion': 1, 'name': 'PrePoMax-X', 'target': 'osx-arm64', 'build': build_id, 'source': revision,
+        'schemaVersion': 1, 'name': name, 'flavor': a.flavor, 'target': 'osx-arm64', 'build': build_id, 'source': revision,
         'sourceDirty': dirty, 'buildPaths': build_paths(res),
         'frontEnd': 'avalonia', 'python': {'version': python['version'], 'home': 'python', 'library': python['library'],
                                            'librarySha256': python['librarySha256'], 'moduleDirectories': python['moduleDirectories']},
@@ -353,18 +359,18 @@ def main():
     }, indent=2) + '\n')
     macos = bundle / 'Contents/MacOS'
     macos.mkdir(parents=True)
-    (macos / 'PrePoMax-X').write_text('#!/bin/sh\nRES="$(cd "$(dirname "$0")/../Resources" && pwd)"\n'
+    (macos / name).write_text('#!/bin/sh\nRES="$(cd "$(dirname "$0")/../Resources" && pwd)"\n'
                                       f'exec "$RES/{python["interpreter"]}" -I "$RES/launch.py" "$@"\n')
-    (macos / 'PrePoMax-X').chmod(0o755)
+    (macos / name).chmod(0o755)
     (bundle / 'Contents/Info.plist').write_text(f'''<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>CFBundleDisplayName</key><string>PrePoMax-X</string>
-	<key>CFBundleExecutable</key><string>PrePoMax-X</string>
-	<key>CFBundleIconFile</key><string>PrePoMax-X</string>
-	<key>CFBundleIdentifier</key><string>org.prepomax-x.desktop</string>
-	<key>CFBundleName</key><string>PrePoMax-X</string>
+	<key>CFBundleDisplayName</key><string>{name}</string>
+	<key>CFBundleExecutable</key><string>{name}</string>
+	<key>CFBundleIconFile</key><string>{name}</string>
+	<key>CFBundleIdentifier</key><string>{'org.prepomax-x.desktop' if a.flavor == 'x' else 'org.prepomax-x.mac'}</string>
+	<key>CFBundleName</key><string>{name}</string>
 	<key>CFBundlePackageType</key><string>APPL</string>
 	<key>CFBundleShortVersionString</key><string>3.0.1</string>
 	<key>CFBundleVersion</key><string>3.0.1.{build_id}</string>
@@ -388,7 +394,7 @@ def main():
         raise SystemExit(f'fingerprinted files changed while packaging: {changed}')
     print('Bundle:', bundle, subprocess.run(['du', '-sh', str(bundle)], capture_output=True, text=True).stdout.split()[0])
     if a.zip:
-        archive = a.output.resolve() / 'PrePoMax-X-macos-arm64.zip'
+        archive = a.output.resolve() / (name + '-macos-arm64.zip')
         archive.unlink(missing_ok=True)
         run('ditto', '-c', '-k', '--keepParent', bundle, archive)
         print('Archive:', archive, archive.stat().st_size // (1024 * 1024), 'MiB', sha(archive))

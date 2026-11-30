@@ -3,8 +3,8 @@ bundled CPython in isolated mode.
 
 The original application keeps its settings beside itself (Application.StartupPath), and the runtime profile takes
 absolute paths, so the package does not run in place: the application folder is cloned into the user's data folder
-(macOS ~/Library/Application Support/PrePoMax-X, Linux $XDG_DATA_HOME or ~/.local/share/PrePoMax-X; PREPOMAXX_DATA
-overrides it) when the package is new or was updated, and
+(macOS ~/Library/Application Support/<name>, Linux $XDG_DATA_HOME or ~/.local/share/<name>, where <name> is the
+bundle's name: PrePoMax-X or the parity build's PrePoMax-mac/PrePoMax-linux; PREPOMAXX_DATA overrides it) when the package is new or was updated, and
 the original Configure step writes the runtime profile for the bundle's location (again when the bundle moves).
 The user's settings.bin survives updates. Arguments go to the original command line (-f FILE ...).
 """
@@ -20,12 +20,14 @@ HERE = Path(__file__).resolve().parent
 
 def main():
     bundle = json.loads((HERE / 'bundle.json').read_text())
+    # PrePoMax-X, or the parity build PrePoMax-mac / PrePoMax-linux (D071): each keeps its own data folder
+    name = bundle.get('name', 'PrePoMax-X')
     if os.environ.get('PREPOMAXX_DATA'):
         data = Path(os.environ['PREPOMAXX_DATA'])
     elif sys.platform == 'darwin':
-        data = Path.home() / 'Library/Application Support/PrePoMax-X'
+        data = Path.home() / 'Library/Application Support' / name
     else:
-        data = Path(os.environ.get('XDG_DATA_HOME') or Path.home() / '.local/share') / 'PrePoMax-X'
+        data = Path(os.environ.get('XDG_DATA_HOME') or Path.home() / '.local/share') / name
     app, profiles, work = data / 'app', data / 'profiles', data / 'work'
     for folder in (data, profiles, work):
         folder.mkdir(parents=True, exist_ok=True)
@@ -60,7 +62,7 @@ def main():
                                '--default-solver-type', 'Spooles', '--work-directory', str(work),
                                *(['--replace-settings'] if settings.exists() else [])]).returncode
         if code != 0:
-            raise SystemExit(f'PrePoMax-X: the configuration step failed ({code})')
+            raise SystemExit(f'{name}: the configuration step failed ({code})')
         located.write_text(str(HERE))
     # A desktop or file manager passes the file alone; the original command line names it with -f
     arguments = sys.argv[1:]
