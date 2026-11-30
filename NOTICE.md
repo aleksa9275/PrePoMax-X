@@ -19,7 +19,7 @@ ad hoc, not notarized, not a release. See `bundle.json` for the exact source com
     source (`bundle.json` names the revision); Mmg 5.5.2/5.7.0
     (LGPL-3.0); QuadWild-BiMDF 0.0.2, modified (GPL-3.0); HiGHS 1.16.0 (MIT, `Licenses/highs`); lib3mf 2.4.1 (BSD-2).
   - VTK 9.7 (BSD-3, `Licenses/VTK-Copyright.txt`) through upstream PrePoMax's vtkNative (GPL-3.0).
-  - .NET 10.0.14 runtime (MIT, `Licenses/dotnet`), Avalonia 11.3.23 (MIT, `Licenses/avalonia`), SkiaSharp 2.88.9
+  - .NET 11.0.0 runtime (MIT, `Licenses/dotnet`), Avalonia 11.3.23 (MIT, `Licenses/avalonia`), SkiaSharp 2.88.9
     and HarfBuzzSharp 8.3.1.1 (MIT, `Licenses/skiasharp`, `Licenses/harfbuzzsharp`).
   - CPython 3.12.14 (PSF-2.0) and NumPy 2.3.5 (BSD-3), license files under `python/`.
 - Corresponding source: the PrePoMax-X repository (github.com/aleksa9275/PrePoMax-X, branch

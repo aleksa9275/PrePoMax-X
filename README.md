@@ -2,11 +2,11 @@
 
 This branch holds a **binary preview** of PrePoMax-mac, the parity build of PrePoMax-X, for macOS on Apple Silicon (ARM64). It contains no source
 code. The source is the [`research/native-feasibility`](https://github.com/aleksa9275/PrePoMax-X/tree/research/native-feasibility)
-branch of this repository at commit `991b67bc` (full: see `bundle.json` inside the app).
+branch of this repository at commit `ec3ca81d` (full: see `bundle.json` inside the app).
 
 PrePoMax-X ports [PrePoMax](https://github.com/PrePoMax/PrePoMax), the open-source pre- and post-processor for the
 CalculiX finite element solver, to macOS, Linux and Windows. This is **not** a rewrite: the original PrePoMax code
-(3.0.2, upstream `master` at `58b6a6a1`, not released by upstream yet) runs unchanged on .NET 10. That covers its models, meshing, analysis set-up, result handling, forms and 3D view.
+(3.0.2, upstream `master` at `58b6a6a1`, not released by upstream yet) runs unchanged on .NET 11. That covers its models, meshing, analysis set-up, result handling, forms and 3D view.
 Only the Windows-specific layer is replaced: Windows Forms becomes a cross-platform control model drawn with Avalonia,
 and the 3D view runs on upstream's VTK 9.7 native port.
 
@@ -32,6 +32,12 @@ Use PrePoMax-mac to compare with PrePoMax on Windows, PrePoMax-X for the feature
 A Linux preview of the parity build (PrePoMax-linux; x86-64 and ARM64, built from source with one command) is on the branch
 [`release/linux-preview`](https://github.com/aleksa9275/PrePoMax-X/tree/release/linux-preview).
 
+### Preview 2 of PrePoMax-mac (source `ec3ca81d`, 30 November)
+
+- **.NET 11** (runtime 11.0.0 inside the app) instead of .NET 10. **STEP files with many parts import about four
+  times faster:** 672 parts in 4.1 s instead of about 14 s. .NET 10 started each mesher process slowly on macOS; .NET 11
+  does not. Nothing else changes: same code, same solver and meshers (byte-identical), same project format.
+
 ### Preview 1 of PrePoMax-mac (source `991b67bc`, 30 November)
 
 - The first parity build: the code of PrePoMax-X preview 8 without the PrePoMax-X features, as its own app. Earlier
@@ -41,7 +47,7 @@ A Linux preview of the parity build (PrePoMax-linux; x86-64 and ARM64, built fro
   The 3D view adjusts the camera once for all highlights, and the parts of a selection are found from an index.
 - The automation server (`--rpc On`) works on macOS.
 - **Known issue:** importing STEP files with many parts is slower than it should be (about 14 s for 672 parts): .NET 10
-  starts the mesher once per part slowly on macOS. Being evaluated.
+  starts the mesher once per part slowly on macOS. (Fixed in preview 2.)
 
 ## What you get
 
@@ -63,10 +69,11 @@ required.
 
 ### What has been checked
 
-> **This preview** was checked with the repository's check areas (domain, controller, app, core, analysis, execution,
-> results) and the selection benchmark, and it opened and regenerated a project saved by PrePoMax-X (connected mesh
-> kept on opening; parts meshed separately on regenerating, as PrePoMax does), on the bundle unpacked in the sandbox
-> described below. The window checks listed below are from PrePoMax-X preview 7, which has the same port.
+> **Preview 2** (on .NET 11) was checked with the repository's check areas (domain, controller, app, core, analysis,
+> execution, results), the selection and import benchmark, opening and regenerating a project saved by PrePoMax-X (connected mesh
+> kept on opening; parts meshed separately on regenerating, as PrePoMax does), and the window, script and older-project checks
+> below were repeated on it, all on the bundle unpacked in the sandbox described below. The solver and meshers are
+> byte-identical to preview 1, so the solver comparison below was not repeated.
 
 All checks below were run on macOS ARM64 with this exact bundle, unpacked from the zip, on a fresh data folder. The
 app ran in a macOS sandbox that blocked the source repository, Homebrew and any installed .NET. Any file the bundle
@@ -99,8 +106,8 @@ lacked would have made a check fail.
 - **Python API, 4 of upstream's test scripts** (`--script`, no GUI): `Test_Analysis` (builds, solves and reads a
   model through the API), `Test_Model_Materials_Sections`, `Test_Model_Meshing` and
   `Test_Model_Meshing_QuadWild_Transfinite` all passed.
-- **Projects from older versions:** PrePoMax 3.0.1's example models (`Profile`, `Bearing_bracket`) and a 2.5.1
-  project open with their parts, materials, steps and units.
+- **Projects from older versions:** PrePoMax 3.0.1's example models (`Profile`, `Bearing_bracket`) open with their
+  parts, materials, steps and units (a 2.5.1 project was checked the same way on preview 7, not on this preview).
 - **Upstream's full 3.0.2 test suite** (`Run_Tests.py`, 108 runs; on preview 4's bundle just before the reader fixes,
   which no suite script touches; not rerun since): **77 pass** (preview 3: 61 of 81). The others need Windows (environment variables,
   PowerShell, named pipes) or the automation server, which does not run on macOS or Linux yet, or read PrePoMax's
