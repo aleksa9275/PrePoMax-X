@@ -230,8 +230,8 @@ def main():
     p1 = a.p1.resolve() / 'Contents/Resources' if (a.p1 / 'Contents/Resources').is_dir() else a.p1.resolve()
     package = json.loads((p1 / 'package.json').read_text())
     # D071: PrePoMax-X ships the features of X/Features; PrePoMax-mac is the parity build of the original code
-    name, project = ('PrePoMax-X', 'PrePoMaxX') if a.flavor == 'x' else ('PrePoMax-mac', 'PrePoMax')
-    bundle = a.output.resolve() / (name + '.app')
+    bundle_name, project = ('PrePoMax-X', 'PrePoMaxX') if a.flavor == 'x' else ('PrePoMax-mac', 'PrePoMax')
+    bundle = a.output.resolve() / (bundle_name + '.app')
     if bundle.exists():
         shutil.rmtree(bundle)
     res = bundle / 'Contents/Resources'
@@ -250,7 +250,7 @@ def main():
     run('dotnet', 'publish', ROOT / 'X/App/Configure/Configure.csproj', '-o', app, *publish)
     run('dotnet', 'publish', ROOT / f'X/App/{project}/{project}.csproj', '-o', app, *publish)
     if sha(app / 'PrePoMax.dll') != sha(ROOT / f'X/App/{project}/obj/Release/net10.0/osx-arm64/PrePoMax.dll'):
-        raise SystemExit(f'The application folder does not hold the {name} assembly')
+        raise SystemExit(f'The application folder does not hold the {bundle_name} assembly')
     check_runtime(app, 'osx-arm64')
     for item in a.vtk_native.resolve().iterdir():
         if item.is_file() and not item.name.startswith('vtkControl.'):
@@ -339,10 +339,10 @@ def main():
 
     # Launcher, manifest, Info.plist
     shutil.copy2(ROOT / 'X/App/bundle_launch.py', res / 'launch.py')
-    make_icns(ROOT / 'PrePoMax/main.ico', res / (name + '.icns'), a.output.resolve() / 'icon-work')
+    make_icns(ROOT / 'PrePoMax/main.ico', res / (bundle_name + '.icns'), a.output.resolve() / 'icon-work')
     build_id = revision[:12] + '-' + hashlib.sha256(b''.join(sha(f).encode() for f in sorted(app.rglob('*')) if f.is_file())).hexdigest()[:12]
     (res / 'bundle.json').write_text(json.dumps({
-        'schemaVersion': 1, 'name': name, 'flavor': a.flavor, 'target': 'osx-arm64', 'build': build_id, 'source': revision,
+        'schemaVersion': 1, 'name': bundle_name, 'flavor': a.flavor, 'target': 'osx-arm64', 'build': build_id, 'source': revision,
         'sourceDirty': dirty, 'buildPaths': build_paths(res),
         'frontEnd': 'avalonia', 'python': {'version': python['version'], 'home': 'python', 'library': python['library'],
                                            'librarySha256': python['librarySha256'], 'moduleDirectories': python['moduleDirectories']},
@@ -359,18 +359,18 @@ def main():
     }, indent=2) + '\n')
     macos = bundle / 'Contents/MacOS'
     macos.mkdir(parents=True)
-    (macos / name).write_text('#!/bin/sh\nRES="$(cd "$(dirname "$0")/../Resources" && pwd)"\n'
+    (macos / bundle_name).write_text('#!/bin/sh\nRES="$(cd "$(dirname "$0")/../Resources" && pwd)"\n'
                                       f'exec "$RES/{python["interpreter"]}" -I "$RES/launch.py" "$@"\n')
-    (macos / name).chmod(0o755)
+    (macos / bundle_name).chmod(0o755)
     (bundle / 'Contents/Info.plist').write_text(f'''<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>CFBundleDisplayName</key><string>{name}</string>
-	<key>CFBundleExecutable</key><string>{name}</string>
-	<key>CFBundleIconFile</key><string>{name}</string>
+	<key>CFBundleDisplayName</key><string>{bundle_name}</string>
+	<key>CFBundleExecutable</key><string>{bundle_name}</string>
+	<key>CFBundleIconFile</key><string>{bundle_name}</string>
 	<key>CFBundleIdentifier</key><string>{'org.prepomax-x.desktop' if a.flavor == 'x' else 'org.prepomax-x.mac'}</string>
-	<key>CFBundleName</key><string>{name}</string>
+	<key>CFBundleName</key><string>{bundle_name}</string>
 	<key>CFBundlePackageType</key><string>APPL</string>
 	<key>CFBundleShortVersionString</key><string>3.0.1</string>
 	<key>CFBundleVersion</key><string>3.0.1.{build_id}</string>
@@ -394,7 +394,7 @@ def main():
         raise SystemExit(f'fingerprinted files changed while packaging: {changed}')
     print('Bundle:', bundle, subprocess.run(['du', '-sh', str(bundle)], capture_output=True, text=True).stdout.split()[0])
     if a.zip:
-        archive = a.output.resolve() / (name + '-macos-arm64.zip')
+        archive = a.output.resolve() / (bundle_name + '-macos-arm64.zip')
         archive.unlink(missing_ok=True)
         run('ditto', '-c', '-k', '--keepParent', bundle, archive)
         print('Archive:', archive, archive.stat().st_size // (1024 * 1024), 'MiB', sha(archive))
