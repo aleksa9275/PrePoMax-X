@@ -2,7 +2,7 @@
 
 This branch holds a **binary preview** of PrePoMax-X for macOS on Apple Silicon (ARM64). It contains no source
 code. The source is the [`research/native-feasibility`](https://github.com/aleksa9275/PrePoMax-X/tree/research/native-feasibility)
-branch of this repository at commit `f759bf90` (full: see `bundle.json` inside the app).
+branch of this repository at commit `22fc2807` (full: see `bundle.json` inside the app).
 
 PrePoMax-X ports [PrePoMax](https://github.com/PrePoMax/PrePoMax), the open-source pre- and post-processor for the
 CalculiX finite element solver, to macOS, Linux and Windows. This is **not** a rewrite: the original PrePoMax code
@@ -15,6 +15,28 @@ and the 3D view runs on upstream's VTK 9.7 native port.
 
 A Linux preview of the same app (x86-64 and ARM64, built from source with one command) is on the branch
 [`release/linux-preview`](https://github.com/aleksa9275/PrePoMax-X/tree/release/linux-preview).
+
+### Changes in preview 8 (source `22fc2807`, 30 November)
+
+- **Selecting many parts no longer freezes the app.** A box selection over hundreds of parts (for example in a mesh
+  setup dialog) kept the window busy for minutes. Two causes, both fixed without changing what is selected:
+  - the 3D view re-measured every part for each highlighted part to adjust the camera; highlights now adjust it once;
+  - each pick of a selection searched all parts again for every part already selected; parts are now found from an
+    index while a pick is added.
+
+  Measured on a 1428-part pontoon model (three STEP files): one box over 250 parts 1.94 s → 0.29 s; 1200 parts picked
+  in 120 boxes 34.7 s → 10.2 s in total, the last box 0.59 s → 0.15 s.
+- **Connected meshing (new, PrePoMax-X only):** separate CAD shell parts that touch along an edge, or where an edge of
+  one lies on a face of another (T-junction), are meshed together with shared nodes, with no compound part. Works with
+  Netgen and Gmsh (the default for shells); local mesh sizes on edges are carried over. Parts meshed together need the
+  same mesher and equal (or default) meshing parameters. Projects stay readable by PrePoMax; PrePoMax itself meshes
+  the parts separately when it regenerates the history. Set the environment variable `PREPOMAXX_CONNECTED_MESHING=0`
+  to switch it off.
+- **Known issue:** after Edit → Undo of a local mesh size, adding the same size again sometimes does not reach a
+  connected Gmsh mesh (B026 in the source repository). Check the element count on such edges.
+- **Known issue:** importing STEP files with many parts is slower than it should be (about 15 s for 672 parts): .NET 10
+  starts the mesher once per part slowly on macOS. Being evaluated.
+- The automation server (`--rpc On`) now works on macOS (B024).
 
 ### Changes in preview 7 (source `f759bf90`, 26 November)
 
@@ -97,6 +119,10 @@ required.
 | Intel MKL **PARDISO** solver | **no** (no macOS ARM64 build) |
 
 ### What has been checked
+
+> **Preview 8** was checked with the repository's check areas (domain, controller, app, core, analysis, execution,
+> results), the connected-meshing checks and the selection benchmark, on the bundle unpacked in the sandbox described
+> below. The window checks listed below were not repeated for preview 8; they are from preview 7.
 
 All checks below were run on macOS ARM64 with this exact bundle, unpacked from the zip, on a fresh data folder. The
 app ran in a macOS sandbox that blocked the source repository, Homebrew and any installed .NET. Any file the bundle
