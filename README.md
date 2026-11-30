@@ -2,7 +2,7 @@
 
 This branch holds a **binary preview** of PrePoMax-X for macOS on Apple Silicon (ARM64). It contains no source
 code. The source is the [`research/native-feasibility`](https://github.com/aleksa9275/PrePoMax-X/tree/research/native-feasibility)
-branch of this repository at commit `ec3ca81d` (full: see `bundle.json` inside the app).
+branch of this repository at commit `71317ab3` (full: see `bundle.json` inside the app).
 
 PrePoMax-X ports [PrePoMax](https://github.com/PrePoMax/PrePoMax), the open-source pre- and post-processor for the
 CalculiX finite element solver, to macOS, Linux and Windows. This is **not** a rewrite: the original PrePoMax code
@@ -32,14 +32,27 @@ Use PrePoMax-mac to compare with PrePoMax on Windows, PrePoMax-X for the feature
 A Linux preview of the same app (x86-64 and ARM64, built from source with one command) is on the branch
 [`release/linux-preview`](https://github.com/aleksa9275/PrePoMax-X/tree/release/linux-preview).
 
+### Changes in preview 10 (source `71317ab3`, 30 November)
+
+- **Selecting thousands of parts in the model tree no longer freezes the app.** A range selection of about 2900
+  parts kept the window busy for many minutes: the 3D view drew the whole scene again for every highlighted part and
+  adjusted the camera for every part. It now draws once and adjusts the camera once: 2672 parts are selected in 0.6 s
+  (400 parts: 16 s → 0.08 s).
+- **STEP imports with the window open are about four times faster** (3.6–4.6 s per file of 400–700 parts, instead of
+  14–18 s), also into a model that already has thousands of parts: the meshers' output no longer waits for the window
+  line by line, and the parts are drawn with one camera adjustment.
+- **Undo and regenerating a project now act on the right parts.** On macOS, the parts of a CAD file split into shells
+  (`Shell_part-1`, `-2`, …) could get their names in a different order on every import, so Edit → Undo, Regenerate
+  and `-r` could mesh or size another part than the one recorded. The parts are now named in the order Windows gives
+  them. (This was B026, seen with connected meshing; it affected every build of the port.)
+
 ### Changes in preview 9 (source `ec3ca81d`, 30 November)
 
 - **.NET 11** (runtime 11.0.0 inside the app) instead of .NET 10. **STEP files with many parts import about four
   times faster:** 672 parts in 4.0 s instead of 15–16 s. .NET 10 started each mesher process slowly on macOS; .NET 11
   does not. Nothing else changes: same code, same solver and meshers (byte-identical), same project format.
-- **Known issue (unchanged, seen more often):** after Edit → Undo of a local mesh size, adding the same size again
-  sometimes does not reach a connected Gmsh mesh (B026 in the source repository); in the repeated test it happened in 4
-  of 5 runs on this preview. Check the element count on such edges, or regenerate the mesh.
+- **Known issue:** after Edit → Undo of a local mesh size, adding the same size again sometimes did not reach a
+  connected Gmsh mesh (B026). (Fixed in preview 10: the cause was the order of the part names.)
 
 ### Changes in preview 8 (source `22fc2807`, 30 November)
 
@@ -145,7 +158,7 @@ required.
 
 ### What has been checked
 
-> **Preview 9** (on .NET 11) was checked with the repository's check areas (domain, controller, app, core, analysis,
+> **Preview 10** (on .NET 11) was checked with the repository's check areas (domain, controller, app, core, analysis,
 > execution, results), the connected-meshing checks and the selection and import benchmark, and the window, script and older-project checks
 > below were repeated on it, all on the bundle unpacked in the sandbox described below. The solver and meshers are
 > byte-identical to preview 8, so the solver comparison below was not repeated.
