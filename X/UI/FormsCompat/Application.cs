@@ -213,15 +213,26 @@ namespace System.Windows.Forms
             try { action(); }
             finally { SetSynchronizationContext(previous); }
         }
-        public override void Post(SendOrPostCallback d, object state) => _queue.Enqueue(() => Run(() => d(state)));
-        public void PostAction(Action action) => _queue.Enqueue(() => Run(action));
+        /// <summary>Set by the renderer: asks its event loop to run Drain soon (from any thread). Called once per
+        /// batch of queued calls, so a call waits for the loop to wake instead of for its next timer (B027: the mesher
+        /// output of an import, sent line by line, serialized the parallel meshers on the timer).</summary>
+        public Action Wake;
+        int _wakeRequested;
+        void Enqueue(Action action)
+        {
+            _queue.Enqueue(action);
+            Action wake = Wake;
+            if (wake != null && Interlocked.Exchange(ref _wakeRequested, 1) == 0) wake();
+        }
+        public override void Post(SendOrPostCallback d, object state) => Enqueue(() => Run(() => d(state)));
+        public void PostAction(Action action) => Enqueue(() => Run(action));
         public override void Send(SendOrPostCallback d, object state)
         {
             if (IsUiThread) { d(state); return; }
             using (var done = new ManualResetEventSlim())
             {
                 Exception error = null;
-                _queue.Enqueue(() => { try { Run(() => d(state)); } catch (Exception e) { error = e; } finally { done.Set(); } });
+                Enqueue(() => { try { Run(() => d(state)); } catch (Exception e) { error = e; } finally { done.Set(); } });
                 done.Wait();
                 if (error != null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(error).Throw();
             }
@@ -232,6 +243,7 @@ namespace System.Windows.Forms
         public Exception[] Drain()
         {
             if (!IsUiThread) throw new InvalidOperationException("Drain runs on the user-interface thread.");
+            Interlocked.Exchange(ref _wakeRequested, 0);     // calls queued from now on wake the loop again
             var errors = new List<Exception>();
             int count = _queue.Count;
             for (int i = 0; i < count && _queue.TryDequeue(out Action action); i++)

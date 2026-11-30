@@ -50,9 +50,9 @@ def check(condition, message):
 
 
 class Session:
-    """A PrePoMax session with no window, driven through its automation server."""
+    """A PrePoMax session with no window (with gui=True: with its main window), driven through its automation server."""
 
-    def __init__(self, app, work, model):
+    def __init__(self, app, work, model, gui=False):
         self.log = open(work / 'session.log', 'w')
         # The automation server serves only with an access token: the session gets a settings file of its own, the
         # application's with a token made for this run
@@ -60,7 +60,7 @@ class Session:
         settings['Automation']['accessToken'] = secrets.token_hex(24)
         settings_file = work / 'session-settings.json'
         settings_file.write_text(json.dumps(settings))
-        self.process = subprocess.Popen([str(app / 'PrePoMax.com'), '--rpc', 'On', '-g', 'No', '--noSettingsSave',
+        self.process = subprocess.Popen([str(app / 'PrePoMax.com'), '--rpc', 'On'] + ([] if gui else ['-g', 'No']) + ['--noSettingsSave',
                                          '--settings', str(settings_file), '-f', str(model), '-u', 'MM_TON_S_C', '--timeout', '1800', '-w', str(work)],
                                         cwd=work, env=ENV, stdout=self.log, stderr=subprocess.STDOUT)
         name = 'CoreFxPipe_PrePoMax.' + str(self.process.pid)
@@ -120,10 +120,10 @@ class Session:
     def close(self):
         try:
             self.call('exit', {'discard_changes': True})
-        except Exception:
-            pass
+        except (Exception, SystemExit):
+            pass    # a session with its window refuses exit (the user closes it); it is stopped below
         try:
-            self.process.wait(30)
+            self.process.wait(30 if self.process.args[3:5] == ['-g', 'No'] else 1)
         except subprocess.TimeoutExpired:
             self.process.kill()
         self.log.close()

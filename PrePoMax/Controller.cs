@@ -2870,6 +2870,9 @@ namespace PrePoMax
             if (jobStatus == JobStatus.OK)
             {
                 string[] allFiles = Directory.GetFiles(workDirectory, searchPattern);
+                // In the order of their names, as Windows lists them: the order gives the parts their names and ids,
+                // which the history refers to (macOS and Linux list a folder in no fixed order, B026)
+                Array.Sort(allFiles, StringComparer.OrdinalIgnoreCase);
                 foreach (var fileName in allFiles)
                 {
                     brepFile = Path.GetFileName(fileName);
@@ -25392,7 +25395,10 @@ namespace PrePoMax
             //
             vtkRendererLayer layer = vtkRendererLayer.Base;
             List<string> hiddenActors = new List<string>();
-            //
+            // Each part added adjusts the camera, which measures every actor: the camera is adjusted once (B027)
+            _form.SuspendCameraAdjustment();
+            try
+            {
             foreach (var entry in _model.Geometry.Parts)
             {
                 if (entry.Value is CompoundGeometryPart) continue;
@@ -25400,6 +25406,11 @@ namespace PrePoMax
                 DrawGeomPart(_model.Geometry, entry.Value, layer, true, true);
                 //
                 if (!entry.Value.Visible) hiddenActors.Add(entry.Key);
+            }
+            }
+            finally
+            {
+                _form.ResumeCameraAdjustment();
             }
             if (hiddenActors.Count > 0) _form.HideActors(hiddenActors.ToArray(), false);
             //
@@ -30502,7 +30513,16 @@ namespace PrePoMax
             //
             if (obj != null && obj.Length > 0)
             {
-                foreach (var item in obj) Highlight3DObject(view, item, mouseOver);
+                // Each item adjusts the camera, which measures every actor: the camera is adjusted once (B027)
+                _form.SuspendCameraAdjustment();
+                try
+                {
+                    foreach (var item in obj) Highlight3DObject(view, item, mouseOver);
+                }
+                finally
+                {
+                    _form.ResumeCameraAdjustment();
+                }
                 //
                 _form.AdjustCameraDistanceAndClipping();
             }

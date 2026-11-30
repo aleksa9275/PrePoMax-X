@@ -115,11 +115,14 @@ namespace PrePoMaxX.FrontEnd
         /// (Control.Invoke/BeginInvoke, awaits) and the WinForms timers' work run here, on the main thread.</summary>
         internal static void StartMessageQueue()
         {
-            new DispatcherTimer(TimeSpan.FromMilliseconds(5), DispatcherPriority.Background, (s, e) =>
+            void drain()
             {
                 foreach (Exception error in Context.Drain()) Console.Error.WriteLine(error);
                 if (!s_changes.IsEmpty) Sync();
-            }).Start();
+            }
+            // Queued calls wake the loop at once; the timer stays as a fallback
+            Context.Wake = () => Dispatcher.UIThread.Post(drain, DispatcherPriority.Background);
+            new DispatcherTimer(TimeSpan.FromMilliseconds(5), DispatcherPriority.Background, (s, e) => drain()).Start();
             WindowCapture.Start();
             // Unattended check of the appearance toggle: PREPOMAXX_PROBE_TOGGLE_APPEARANCE_AT=<seconds> clicks it once
             if (double.TryParse(Environment.GetEnvironmentVariable("PREPOMAXX_PROBE_TOGGLE_APPEARANCE_AT"),

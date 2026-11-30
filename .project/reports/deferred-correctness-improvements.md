@@ -157,3 +157,10 @@ behaviours, mirrored for parity:
 - `CollapsableGroupBox` measures its caption on a new 100×100 GDI+ bitmap per text
   change (never disposed). Post-parity proposal: `TextRenderer.MeasureText`.
 No engineering algorithm or tolerance changed. B011 remains failed.
+
+## Folder listings in the order of the file system (30 November 2026, B026)
+
+`Directory.GetFiles` lists a folder in name order on Windows (NTFS) and in no fixed order on macOS (APFS) and Linux.
+B026 (`Controller.SplitAssembly`, the part names of a split CAD import) is fixed by sorting. Still to review for an
+order the results depend on: `CaeResults/FileInOut/Input/OpenFoam/OpenFoamFileReader.cs` (the result files of a time
+folder) and `CaeGlobals/Tools.cs` line 148.

@@ -51,9 +51,24 @@ namespace vtkControl.Native
 
 
         // Methods
+        // Invalidate queues one paint, as WM_PAINT does on Windows: invalidations before it runs are merged into it.
+        // Painting on every invalidation rendered the whole scene once per highlighted part (B027: 2900 parts selected
+        // in the model tree). Refresh paints at once, as on Windows. Without a user-interface loop (no context, -g No)
+        // the view paints at once.
+        private bool _paintQueued;
         private void OnControlChanged(Control control, string property)
         {
-            if (control == this && property == "Refresh") OnPaint(null);
+            if (control != this || property != "Refresh") return;
+            System.Threading.SynchronizationContext context = UiThreadContext;
+            if (context == null) { OnPaint(null); return; }
+            if (_paintQueued) return;
+            _paintQueued = true;
+            context.Post(_ => { if (!_paintQueued) return; _paintQueued = false; OnPaint(null); }, null);
+        }
+        public override void Refresh()
+        {
+            _paintQueued = false;
+            OnPaint(null);
         }
         protected override void Dispose(bool disposing)
         {

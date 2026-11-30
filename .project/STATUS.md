@@ -4,6 +4,12 @@ _Replace this file as work progresses; history is in git and `.project/history/`
 
 ## Where we are (30 November 2026)
 
+- **B026 fixed, B027 fixed (smoothness with the window open).** B026 was in the port: the shells of a split CAD import
+  were named in the folder-listing order of macOS, which changes from import to import, so Undo and regeneration acted
+  on other parts; `SplitAssembly` sorts the files as Windows lists them (`run_history.py` 6/6). B027: a model-tree
+  selection of 2900 parts froze the window (a full render per highlighted part, a camera adjustment per item) and
+  imports with the window open waited on a 5 ms timer per output line; 2672 parts selected in 0.6 s, imports 3.7–4.6 s.
+  `run.py --gui --mode tree` measures it. check.py seven areas and F001 `run.py` pass.
 - **D072: .NET 11 for both builds** (source `ec3ca81d`): every X project net11.0, runtime pin 11.0.0
   (`X/Build/targets.json`), System.Formats.Nrbf 11.0.0, lock files for net11.0; the Linux package image (`:2`, SDK 11)
   and `package_linux.py --flavor x|parity` (PrePoMax-X and PrePoMax-linux, both built by `build-package.sh`, not run

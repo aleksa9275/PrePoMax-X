@@ -1,20 +1,26 @@
-# B026 — A local size added again after Undo is sometimes not carried into a connected Gmsh group (open)
+# B026 — Part names of a split CAD import changed from one import to the next on macOS (fixed)
 
-Found 30 November 2026 by repeating `X/Features/ConnectedMeshing/Checks/run_history.py` on the packages. Steps 1–4
-(mesh, remesh one part, 12 elements on Plate_A's edge x = 100, Undo twice) pass every time. Step 5 adds the same local
-size again and meshes Plate_A: in some runs the edge gets 10 elements instead of 12, and in some the Web shares 13
-nodes with each plate instead of 31 (458 elements instead of about 600). Regenerating the saved file (`-r`) then gives
-10 elements on the edge as well.
+Found 30 November 2026 by repeating `X/Features/ConnectedMeshing/Checks/run_history.py`: after Edit → Undo, or when a
+saved file was regenerated (`-r`), a local mesh size on Plate_A's edge x = 100 sometimes gave 10 elements instead of
+12, or the Web shared 13 nodes with each plate instead of 31 (458 elements instead of about 600).
 
 | package | runs | failed |
 |---|---|---|
 | 2d175020 (F001 package of 30 November) | 4 | 4 |
 | 22fc2807 (with B025) | 6 | 2 |
 | ec3ca81d (.NET 11, D072) | 5 | 4 |
+| local app with the fix | 6 | 0 |
 
-So it predates B025; the earlier single passing run was luck. On .NET 11 (whose process start is faster) it failed
-4 of 5 runs (3 of 3 alone, 1 of 2 in the parity check), which points to a dependence on timing (the meshers of a group
-run in parallel). Not yet investigated: whether the size added after
-Undo is mapped to the joint edges (`ConnectedMeshing.MapLocalMeshSizes`), whether its selection is resolved on the
-geometry the Undo replayed, and why the Web's connection to the plates is lost in some runs (the imprint of the group
-or the grouping of the parts).
+**Cause (in the port, both builds):** `Controller.SplitAssembly` takes the shells NetGenMesher split a CAD file into
+from `Directory.GetFiles`, and `ImportCADAssemblyFile` adds them in that order, which gives them their names
+(`Shell_part-1`, …) and part ids. Windows (NTFS) lists a folder in the order of the names; macOS (APFS) in an order
+of its own, which changes with the random prefix of the split files (`aBb9QWgL_shell_0001.brep`). Every import of
+the same file - the first, an Undo's replay, a regeneration - could name the shells differently, so the history
+(mesh `Shell_part-1`, a local size on an edge of the part with id n) then acted on another part. Connected meshing
+only made it visible. The probe showed it directly: Plate_A was `Shell_part-1` in the session and `Shell_part-3` in
+the regeneration.
+
+**Fix:** `SplitAssembly` sorts the files by name (ordinal, ignoring case), as Windows lists them. With it the shells
+get the same names on every import and `run_history.py` passed 6 of 6 runs (two with `--parity-app`). Other folder
+listings of the original code that do not name parts (OpenFOAM results, `CaeGlobals.Tools`) are noted in
+`.project/reports/deferred-correctness-improvements.md` for review.
