@@ -12,7 +12,9 @@ _Replace this file as work progresses; history is in git and `.project/history/`
   denied; fresh HOME): `verify-app.py --scripts --legacy-pmx` 12/12 each (app probe 16/16, forms 126/126, geometry
   4/4, results 9/9, elements 5/5; Profile, Bearing_bracket); F001 `run.py` passes; STEP import of 672 parts 15–16 s →
   4.0 s (B025 closed); selection as preview 8; solver and meshers byte-identical. `run_history.py` step 5 fails 4 of 5
-  runs (B026, open, timing-dependent). Next: publish, then Forgejo and GitHub mirrors with the maintainer.
+  runs (B026, open, timing-dependent). Published: `release/macos-arm64-preview` `47a847ef` (PrePoMax-X preview 9),
+  `release/prepomax-mac-preview` `a6d6430b` (PrePoMax-mac preview 2). Next: Forgejo and GitHub mirrors with the
+  maintainer.
 - **Release branches per build (D071).** macOS: `release/macos-arm64-preview` = PrePoMax-X (preview 8 `cee12d20`,
   README `b97b2f51` explains both builds); `release/prepomax-mac-preview` = PrePoMax-mac, the parity build (preview 1
   `da64f814`, source `991b67bc`, zip `03b3a897…`; `package_mac.py --flavor parity`, data folder
