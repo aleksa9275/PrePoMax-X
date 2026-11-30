@@ -2,7 +2,7 @@
 
 This branch holds a **binary preview** of PrePoMax-mac, the parity build of PrePoMax-X, for macOS on Apple Silicon (ARM64). It contains no source
 code. The source is the [`research/native-feasibility`](https://github.com/aleksa9275/PrePoMax-X/tree/research/native-feasibility)
-branch of this repository at commit `71317ab3` (full: see `bundle.json` inside the app).
+branch of this repository at commit `e534352b` (full: see `bundle.json` inside the app).
 
 PrePoMax-X ports [PrePoMax](https://github.com/PrePoMax/PrePoMax), the open-source pre- and post-processor for the
 CalculiX finite element solver, to macOS, Linux and Windows. This is **not** a rewrite: the original PrePoMax code
@@ -31,6 +31,16 @@ Use PrePoMax-mac to compare with PrePoMax on Windows, PrePoMax-X for the feature
 
 A Linux preview of the parity build (PrePoMax-linux; x86-64 and ARM64, built from source with one command) is on the branch
 [`release/linux-preview`](https://github.com/aleksa9275/PrePoMax-X/tree/release/linux-preview).
+
+### Preview 4 of PrePoMax-mac (source `e534352b`, 30 November)
+
+- **Large CAD parts are no longer cut.** Every CAD part keeps its geometry compressed; reading it back stopped after
+  about 240 KB on the .NET this port runs on, so a large part was meshed empty or wrong. It is now read whole.
+- **Meshing thousands of parts is much faster.** Finding each part's mesh settings searched all parts again for
+  every part; on a 2909-part pontoon the meshing spent minutes before any mesher ran. Results are unchanged.
+- **A progress bar for long work.** Meshing part by part and importing large CAD files now show how far they are
+  (percentage in the status bar) instead of only a moving bar.
+- OpenFOAM results list their fields in the same order as on Windows.
 
 ### Preview 3 of PrePoMax-mac (source `71317ab3`, 30 November)
 
@@ -83,7 +93,7 @@ required.
 
 ### What has been checked
 
-> **Preview 3** (on .NET 11) was checked with the repository's check areas (domain, controller, app, core, analysis,
+> **Preview 4** (on .NET 11) was checked with the repository's check areas (domain, controller, app, core, analysis,
 > execution, results), the selection and import benchmark, opening and regenerating a project saved by PrePoMax-X (connected mesh
 > kept on opening; parts meshed separately on regenerating, as PrePoMax does), and the window, script and older-project checks
 > below were repeated on it, all on the bundle unpacked in the sandbox described below. The solver and meshers are
