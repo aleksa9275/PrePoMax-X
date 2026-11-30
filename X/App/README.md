@@ -73,3 +73,8 @@ sources and build, and with a launcher the app probe, the four probe areas and f
 Linux a Podman session gives the display (`X/Build/Linux/session.py start --package DIR --work W`, then
 `--launcher W/launch.sh`; `--vnc` for a person's check over `vnc://localhost:5901`). The session mounts only the
 package and the work folder, so the repository is out of reach of the app under test.
+
+Release branches (D071: one per build) are made from a package archive by `X/Build/release_branch.py` (the archive
+split below GitHub's file limit, SHA256SUMS, README, NOTICE; a fast-forward of the fetched branch, `--push` to push).
+Linux packages of both builds come from `X/Build/Linux/build-package.sh` (`FLAVORS="x parity"`), started by hand on a
+Forgejo runner with Podman through `.forgejo/workflows/linux-packages.yml`; publishing stays a separate step.
