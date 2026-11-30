@@ -3,8 +3,19 @@
 This branch is the **Linux preview** of PrePoMax-X, for both 64-bit PC (x86-64) and 64-bit ARM (aarch64). You build
 the package yourself, from source, with one command; a ready-made ARM64 package is here as well. The source is the
 [`research/native-feasibility`](https://github.com/aleksa9275/PrePoMax-X/tree/research/native-feasibility) branch
-of this repository, tag `preview-3.0.2-1` (commit `a0eebd50`). A macOS (Apple Silicon) preview of the same app is on
-[`release/macos-arm64-preview`](https://github.com/aleksa9275/PrePoMax-X/tree/release/macos-arm64-preview).
+of this repository, tag `preview-3.0.2-1` (commit `a0eebd50`).
+
+> **This is the parity build (PrePoMax-linux).** PrePoMax-X is now published as two builds: the parity build, which
+> is the original PrePoMax code ported and meant to behave exactly as PrePoMax on Windows, and PrePoMax-X, which adds
+> features of its own (so far: connected meshing of touching shell parts). This Linux preview was built before the
+> two were split, so its files and folders are still named PrePoMax-X, but it has **no PrePoMax-X features**: it is
+> the parity build. A Linux PrePoMax-X build will follow with the project's CI. Fixes made since (for example the
+> faster selection of many parts) are not in this preview yet.
+>
+> | | Parity build | PrePoMax-X |
+> |---|---|---|
+> | Linux | this branch (PrePoMax-linux) | not yet |
+> | macOS (Apple Silicon) | [`release/prepomax-mac-preview`](https://github.com/aleksa9275/PrePoMax-X/tree/release/prepomax-mac-preview) (PrePoMax-mac) | [`release/macos-arm64-preview`](https://github.com/aleksa9275/PrePoMax-X/tree/release/macos-arm64-preview) |
 
 PrePoMax-X ports [PrePoMax](https://github.com/PrePoMax/PrePoMax), the open-source pre- and post-processor for the
 CalculiX finite element solver, to macOS, Linux and Windows. This is **not** a rewrite: the original PrePoMax code
