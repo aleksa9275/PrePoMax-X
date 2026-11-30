@@ -21,9 +21,12 @@ restore_locks() { git ls-files -m -- '*packages.lock.json' | xargs -r git checko
 restore_locks
 # The application, packaged with those components (bundle.json lists any file still holding a build path)
 export PREPOMAXX_BUILD_WORKSPACE=/work/ws
-python3 X/App/package_linux.py --target "$target" --p1 "/work/ws/package/dist/PrePoMax-X-$target.tar.gz" \
-    --original "/work/release/$folder" --vtk-native /work/ws/vtk/vtkNative/runtime \
-    --highs "$(ls /work/ws/highs/runtime/highs.dll.so)" --netgen /work/ws/netgen/runtime \
-    --quadwild /work/ws/quadwild/runtime --output /work/out --archive
-restore_locks
-echo "== Done: /work/out/PrePoMax-X (folder) and /work/out/PrePoMax-X-$target.tar.gz"
+# PrePoMax-X (x) and the parity build PrePoMax-linux (parity), D071
+for flavor in ${FLAVORS:-x parity}; do
+  python3 X/App/package_linux.py --flavor "$flavor" --target "$target" --p1 "/work/ws/package/dist/PrePoMax-X-$target.tar.gz" \
+      --original "/work/release/$folder" --vtk-native /work/ws/vtk/vtkNative/runtime \
+      --highs "$(ls /work/ws/highs/runtime/highs.dll.so)" --netgen /work/ws/netgen/runtime \
+      --quadwild /work/ws/quadwild/runtime --output /work/out --archive
+  restore_locks
+done
+echo "== Done: $(cd /work/out && ls -d PrePoMax-*)"

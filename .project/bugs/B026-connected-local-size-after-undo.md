@@ -10,8 +10,11 @@ nodes with each plate instead of 31 (458 elements instead of about 600). Regener
 |---|---|---|
 | 2d175020 (F001 package of 30 November) | 4 | 4 |
 | 22fc2807 (with B025) | 6 | 2 |
+| ec3ca81d (.NET 11, D072) | 5 | 4 |
 
-So it predates B025; the earlier single passing run was luck. Not yet investigated: whether the size added after
+So it predates B025; the earlier single passing run was luck. On .NET 11 (whose process start is faster) it failed
+4 of 5 runs (3 of 3 alone, 1 of 2 in the parity check), which points to a dependence on timing (the meshers of a group
+run in parallel). Not yet investigated: whether the size added after
 Undo is mapped to the joint edges (`ConnectedMeshing.MapLocalMeshSizes`), whether its selection is resolved on the
 geometry the Undo replayed, and why the Web's connection to the plates is lost in some runs (the imprint of the group
 or the grouping of the parts).

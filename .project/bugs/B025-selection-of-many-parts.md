@@ -1,4 +1,4 @@
-# B025 — Selecting many parts froze the application (fixed); STEP imports slow in the package (open)
+# B025 — Selecting many parts froze the application; STEP imports slow in the package (both fixed)
 
 Found 30 November 2026 on the pontoon model (`uzduznice_bok-5mm.stp` and the other STEP files of the project, 184 to
 692 shell parts each). A box selection over many parts in a mesh setup dialog kept the window busy for minutes.
@@ -35,8 +35,11 @@ mesher type):
 | one box over 250 parts | 1.94 s (package) | 0.28 s |
 | one box over 500 parts | — | 0.50 s |
 
-Open: **STEP imports in the package are about four times slower than on .NET 11.** The import runs NetGenMesher once
+**STEP imports in the package were about four times slower than on .NET 11** (fixed by D072). The import runs NetGenMesher once
 per part (18 at a time). .NET 10 (the package's runtime, 10.0.14) starts a process with `fork()`, which for a process
 of this size waits on the process-wide fork lock, so about two run at once; .NET 11 uses `posix_spawn`. `oplata-4mm.stp`
 (672 parts): 15–16 s in the package, 4.0 s on .NET 11 with the same code and binaries. A smaller GC reservation
-(`DOTNET_GCRegionRange=0x100000000`) gives 9.8 s but caps the heap; not used. Fixed by moving PrePoMax-X to .NET 11.
+(`DOTNET_GCRegionRange=0x100000000`) gives 9.8 s but caps the heap; not used. Fixed by moving both builds to .NET 11
+(D072, source `ec3ca81d`): in the packages (runtime 11.0.0, sandboxed) `oplata-4mm.stp` imports in 4.0 s (PrePoMax-X)
+and 4.1 s (PrePoMax-mac), `obicna_rebra-5mm.stp` in 4.8–5.0 s; one box over 250 parts 0.28 s / 0.29 s; 120 boxes of 10
+parts 10.9 s, the last box 0.16 s.

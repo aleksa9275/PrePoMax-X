@@ -4,21 +4,29 @@ _Replace this file as work progresses; history is in git and `.project/history/`
 
 ## Where we are (30 November 2026)
 
+- **D072: .NET 11 for both builds** (source `ec3ca81d`): every X project net11.0, runtime pin 11.0.0
+  (`X/Build/targets.json`), System.Formats.Nrbf 11.0.0, lock files for net11.0; the Linux package image (`:2`, SDK 11)
+  and `package_linux.py --flavor x|parity` (PrePoMax-X and PrePoMax-linux, both built by `build-package.sh`, not run
+  yet: Linux waits for the Forgejo CI). check.py seven areas pass. Both macOS packages (PrePoMax-X preview 9, zip
+  `0f2fdb07…`; PrePoMax-mac preview 2, zip `275a63e3…`) unpacked under `sandbox-exec` (repository, Homebrew, .NET
+  denied; fresh HOME): `verify-app.py --scripts --legacy-pmx` 12/12 each (app probe 16/16, forms 126/126, geometry
+  4/4, results 9/9, elements 5/5; Profile, Bearing_bracket); F001 `run.py` passes; STEP import of 672 parts 15–16 s →
+  4.0 s (B025 closed); selection as preview 8; solver and meshers byte-identical. `run_history.py` step 5 fails 4 of 5
+  runs (B026, open, timing-dependent). Next: publish, then Forgejo and GitHub mirrors with the maintainer.
 - **Release branches per build (D071).** macOS: `release/macos-arm64-preview` = PrePoMax-X (preview 8 `cee12d20`,
   README `b97b2f51` explains both builds); `release/prepomax-mac-preview` = PrePoMax-mac, the parity build (preview 1
   `da64f814`, source `991b67bc`, zip `03b3a897…`; `package_mac.py --flavor parity`, data folder
   `~/Library/Application Support/PrePoMax-mac`). Its sandboxed checks: first start; a PrePoMax-X project opens with
   its connected mesh and regenerates with separate parts (`run_history.py --parity-app`); selection benchmark as
   PrePoMax-X. Linux: `release/linux-preview` (`a859f224`) is marked as the parity build (built before the split); a
-  Linux PrePoMax-X waits for the CI. Next: the .NET 11 decision.
+  Linux PrePoMax-X waits for the CI.
 - **Smoothness: B025 fixed, macOS preview 8.** A box over many parts froze the app (vtkNative adjusted the camera
   for every highlight; each pick searched all parts for every pick of the selection). Fixed in both builds without
   changing results; `X/Checks/Performance/run.py` measures it (one box over 250 parts 1.94 s → 0.28 s; 1200 parts
   picked in 120 boxes 34.7 s → 10.3 s). check.py seven areas pass. Published as macOS preview 8
   (`release/macos-arm64-preview` `cee12d20`, source `22fc2807`, zip `3e5926e6…`; window checks not repeated). Under `sandbox-exec`:
   F001 `run.py` passes; `run_history.py` fails step 5 intermittently (B026, open; the previous package fails it 4/4).
-  Open: STEP imports are about 4× slower in the package than on .NET 11 (`fork()` of .NET 10, B025) - moving PrePoMax-X
-  to .NET 11 would fix it; its effects are being listed for the maintainer before any change.
+  STEP imports were about 4× slower in the package than on .NET 11 (`fork()` of .NET 10): fixed by D072.
 
 - **D071: two builds; F001 connected meshing.** The parity port (`X/App/PrePoMax`, to be packaged as PrePoMax-mac
   and PrePoMax-linux) and PrePoMax-X (`X/App/PrePoMaxX` = the same sources + `X/Features`, what the packages
@@ -160,8 +168,8 @@ Still open: B014 and the automation server on Unix; B013's round trip with the o
 
 - Repository: `origin` github.com/aleksa9275/PrePoMax-X, `upstream` github.com/PrePoMax/PrePoMax, `gitlab`
   archive. Branch `research/native-feasibility`; `[skip ci]` until CI exists.
-- This Mac: .NET SDK 11.0.100 only (runtime 11.0.0); net10.0 projects build with it and checks run with
-  `DOTNET_ROLL_FORWARD=Major`. Packages ship self-contained .NET 10.0.14. Homebrew Python 3.15.
+- This Mac: .NET SDK 11.0.100 (runtime 11.0.0), the projects' own target since D072 (`DOTNET_ROLL_FORWARD=Major` is
+  no longer needed). Packages ship self-contained .NET 11.0.0. Homebrew Python 3.15.
 - Verification of the app: `python3 X/App/verify-app.py --output <dir>/app.json --launcher <package launcher> --scripts
   --legacy-pmx <folder of older .pmx files>`
   (macOS: the `.app`'s `Contents/MacOS/PrePoMax-X`, best under `sandbox-exec` with the repository denied; Linux: start

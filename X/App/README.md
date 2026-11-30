@@ -61,7 +61,8 @@ Packages (no PyQt, no installed .NET; the native components come from `X/Build/p
   and runs the original Configure step there.
 - Linux (ARM64; x64 with the per-architecture native builds): `python3 X/App/package_linux.py --p1 <components
   tar.gz> --original <release> --output DIR --archive` makes `PrePoMax-X/` and `PrePoMax-X-linux-arm64.tar.gz`
-  (data in `~/.local/share/PrePoMax-X`; `share/install-desktop-entry.sh` adds the menu entry). Build the vtkNative
+  (data in `~/.local/share/PrePoMax-X`; `share/install-desktop-entry.sh` adds the menu entry; `--flavor parity` makes
+  `PrePoMax-linux/`, the parity build, with its own data folder). Build the vtkNative
   and QuadWild runtimes for Linux in the build container (`X/Build/Linux/Containerfile.build`).
 
 Both pin the .NET runtime of `X/Build/targets.json`, ship the original icons, help, material library and example
