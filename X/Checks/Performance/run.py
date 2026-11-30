@@ -52,13 +52,11 @@ def main():
             while not session.call('status')['isIdle']:
                 time.sleep(2)
             meshed = round(time.time() - start, 2)
-            report = json.loads(session.exec('\n'.join([
-                'import json',
-                'from System.Windows.Forms import Application',
-                "form = [f for f in Application.OpenForms if f.GetType().Name == 'FrmMain'][0]",
-                'mesh = form.Controller.Model.Mesh',
-                'print(json.dumps({"parts": len(list(pmx.model.geometry.parts)), "mesh_parts": mesh.Parts.Count, '
-                '"elements": mesh.Elements.Count}))'])).strip().splitlines()[-1])
+            # The parts and the mesh; the batch's own timing is in the session log (Batch meshing performance)
+            log = (work / 'session.log').read_text(errors='ignore')
+            totals = [line.split(':')[1].strip() for line in log.splitlines() if line.strip().startswith('Total:')]
+            models = [line for line in log.splitlines() if line.startswith('Model mesh:')]
+            report = {'batch_total_s': float(totals[-1]) if totals else None, 'model_mesh': models[-1] if models else None}
             report.update({'mode': 'mesh', 'mesh_s': meshed, 'open_s': round(opened, 2), 'import_s': imported,
                            'connected': [l for l in output.splitlines() if l.startswith('Connected meshing')][:5]})
             print(json.dumps(report))
