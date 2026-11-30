@@ -239,8 +239,12 @@ def main():
     publish = ['-c', 'Release', '-r', 'osx-arm64', '--self-contained', 'true', '-v:q', '-p:DebugType=none',
                f'-p:RuntimeFrameworkVersion={DOTNET_RUNTIME}',
                f'-p:PathMap={ROOT}=/PrePoMax-X', f'-p:VtkNativeRuntime={a.vtk_native.resolve()}']
-    run('dotnet', 'publish', ROOT / 'X/App/PrePoMaxX/PrePoMaxX.csproj', '-o', app, *publish)
+    # Configure first: it references the parity PrePoMax project (the settings types both builds share), and its
+    # publish would put the parity PrePoMax.dll over PrePoMax-X's (D071)
     run('dotnet', 'publish', ROOT / 'X/App/Configure/Configure.csproj', '-o', app, *publish)
+    run('dotnet', 'publish', ROOT / 'X/App/PrePoMaxX/PrePoMaxX.csproj', '-o', app, *publish)
+    if sha(app / 'PrePoMax.dll') != sha(ROOT / 'X/App/PrePoMaxX/obj/Release/net10.0/osx-arm64/PrePoMax.dll'):
+        raise SystemExit('The application folder does not hold the PrePoMax-X assembly')
     check_runtime(app, 'osx-arm64')
     for item in a.vtk_native.resolve().iterdir():
         if item.is_file() and not item.name.startswith('vtkControl.'):
