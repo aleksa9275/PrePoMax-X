@@ -8,7 +8,11 @@ _Replace this file as work progresses; history is in git and `.project/history/`
   (`StringCompressor` single `Read` on .NET 6+), id lookups and a cubic item check in the batch, the connected group
   meshed at its smallest part's size, duplicate parts breaking the group; progress bar for long batches; folder
   listings of the OpenFOAM reader sorted. Linux: `.forgejo/workflows/linux-packages.yml` (manual) and
-  `X/Build/release_branch.py` for any package. Follow-up: Gmsh with OpenMP (one core today).
+  `X/Build/release_branch.py` for any package. Packages (source `e534352b`) under `sandbox-exec`: pontoon meshed in
+  290 s (501 083 elements, 692 duplicate parts on their own), `run_history.py` 3/3 and 2/2 with the parity build,
+  verify-app 12/12 each. Published: `release/macos-arm64-preview` `927ed7f1` (PrePoMax-X preview 11, zip `7265e87a…`),
+  `release/prepomax-mac-preview` `0f109e32` (PrePoMax-mac preview 4, zip `ea651ed4…`). Follow-up: Gmsh with OpenMP
+  (one core today).
 - **B026 fixed, B027 fixed (smoothness with the window open).** B026 was in the port: the shells of a split CAD import
   were named in the folder-listing order of macOS, which changes from import to import, so Undo and regeneration acted
   on other parts; `SplitAssembly` sorts the files as Windows lists them (`run_history.py` 6/6). B027: a model-tree
