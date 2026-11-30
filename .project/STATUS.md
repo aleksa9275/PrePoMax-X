@@ -4,6 +4,14 @@ _Replace this file as work progresses; history is in git and `.project/history/`
 
 ## Where we are (30 November 2026)
 
+- **Smoothness: B025 fixed, macOS preview 8.** A box over many parts froze the app (vtkNative adjusted the camera
+  for every highlight; each pick searched all parts for every pick of the selection). Fixed in both builds without
+  changing results; `X/Checks/Performance/run.py` measures it (one box over 250 parts 1.94 s → 0.28 s; 1200 parts
+  picked in 120 boxes 34.7 s → 10.3 s). check.py seven areas pass. Package of `22fc2807` under `sandbox-exec`:
+  F001 `run.py` passes; `run_history.py` fails step 5 intermittently (B026, open; the previous package fails it 4/4).
+  Open: STEP imports are about 4× slower in the package than on .NET 11 (`fork()` of .NET 10, B025) - the user
+  chose to move PrePoMax-X to .NET 11 next.
+
 - **D071: two builds; F001 connected meshing.** The parity port (`X/App/PrePoMax`, to be packaged as PrePoMax-mac
   and PrePoMax-linux) and PrePoMax-X (`X/App/PrePoMaxX` = the same sources + `X/Features`, what the packages
   ship) share `X/App/Application.props`. Features reach original code through `partial void` hooks only. First
