@@ -4,6 +4,13 @@ _Replace this file as work progresses; history is in git and `.project/history/`
 
 ## Where we are (30 November 2026)
 
+- **Release branches per build (D071).** macOS: `release/macos-arm64-preview` = PrePoMax-X (preview 8 `cee12d20`,
+  README `b97b2f51` explains both builds); `release/prepomax-mac-preview` = PrePoMax-mac, the parity build (preview 1
+  `da64f814`, source `991b67bc`, zip `03b3a897…`; `package_mac.py --flavor parity`, data folder
+  `~/Library/Application Support/PrePoMax-mac`). Its sandboxed checks: first start; a PrePoMax-X project opens with
+  its connected mesh and regenerates with separate parts (`run_history.py --parity-app`); selection benchmark as
+  PrePoMax-X. Linux: `release/linux-preview` (`a859f224`) is marked as the parity build (built before the split); a
+  Linux PrePoMax-X waits for the CI. Next: the .NET 11 decision.
 - **Smoothness: B025 fixed, macOS preview 8.** A box over many parts froze the app (vtkNative adjusted the camera
   for every highlight; each pick searched all parts for every pick of the selection). Fixed in both builds without
   changing results; `X/Checks/Performance/run.py` measures it (one box over 250 parts 1.94 s → 0.28 s; 1200 parts

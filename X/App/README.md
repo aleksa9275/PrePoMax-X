@@ -56,6 +56,7 @@ PrePoMax-X.app/Contents/MacOS/PrePoMax-X`). The per-form bounds comparison with 
 Packages (no PyQt, no installed .NET; the native components come from `X/Build/package_ui.py` or a P1 package):
 
 - macOS ARM64: `python3 X/App/package_mac.py --p1 <components> --original <PrePoMax 3.0.1 release> --output DIR --zip`
+  (PrePoMax-X.app; `--flavor parity` builds PrePoMax-mac.app, the parity build, with its own data folder)
   makes `PrePoMax-X.app`; its launcher (`bundle_launch.py`) clones the app into `~/Library/Application Support/PrePoMax-X`
   and runs the original Configure step there.
 - Linux (ARM64; x64 with the per-architecture native builds): `python3 X/App/package_linux.py --p1 <components
