@@ -11,7 +11,7 @@ namespace PrePoMaxX.Bounds
         {
             if (args.Length != 1) { Console.Error.WriteLine("usage: PrePoMaxX.Bounds <output.json>"); return 2; }
             Assembly[] assemblies = { typeof(PrePoMax.FrmMain).Assembly, typeof(UserControls.ModelTree).Assembly };
-            return Dump.Run(assemblies, args[0], "X/App on FormsCompat (.NET 10)");
+            return Dump.Run(assemblies, args[0], "X/App on FormsCompat (.NET 11)");
         }
     }
 }

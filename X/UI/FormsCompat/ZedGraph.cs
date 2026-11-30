@@ -1,5 +1,5 @@
 // Headless model of the ZedGraph 5.1 members the original UserControls/DiagramView (FrmDiagramView) and
-// UserControls/AnalysisProgressView (FrmMonitor) use. ZedGraph draws with GDI+ (Windows-only on .NET 10) and is a
+// UserControls/AnalysisProgressView (FrmMonitor) use. ZedGraph draws with GDI+ (Windows-only on .NET 11) and is a
 // binary package, so the pane is modelled here: curves, titles, legend, axes (linear/log, X/Y/Y2) and the axis
 // auto-scaling AxisChange performs (ZedGraph Scale.PickScale with grace, zero lever, 1-2-5 major steps and whole
 // log decades), which the original code reads back (e.g. to align the Y2 grid). The renderer

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "dependencies": {
-    "net10.0": {
+    "net11.0": {
       "ExtendedNumerics.BigDecimal": {
         "type": "Transitive",
         "resolved": "2025.1001.2.129",
@@ -80,16 +80,6 @@
       },
       "PrePoMaxX.WinFormsCompat": {
         "type": "Project"
-      }
-    },
-    "net10.0/osx-arm64": {
-      "System.Management": {
-        "type": "Transitive",
-        "resolved": "10.0.0",
-        "contentHash": "LE3rDZoPzulou78Tsq+3ALhUs4vatQ03v2QWbYVIenVPneUH/+LTUmHyyl098OxIFLQI6sNkZs8YHbUnT/sm3A==",
-        "dependencies": {
-          "System.CodeDom": "10.0.0"
-        }
       }
     }
   }

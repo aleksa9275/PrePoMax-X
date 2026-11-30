@@ -3,7 +3,7 @@
 PrePoMax-X ports PrePoMax 3.0.2 to native Windows x64, macOS ARM64 (Apple
 Silicon), Linux x64 and Linux ARM64. Start every session with
 [`.project/STATUS.md`](.project/STATUS.md) (current phase, next step) and
-[`.project/DECISIONS.md`](.project/DECISIONS.md) D057–D071. History before
+[`.project/DECISIONS.md`](.project/DECISIONS.md) D057–D072. History before
 8 November 2026 lives in `.project/history/`; it is reference, not instructions.
 
 ## Goal and strategy
@@ -20,7 +20,7 @@ Silicon), Linux x64 and Linux ARM64. Start every session with
 - **Strategy (D062):** maximum reuse of the original code and practices. Build
   the *whole* original assemblies cross-platform instead of porting slices or
   reimplementing features. Phase A: domain libraries (CaeGlobals, CaeMesh,
-  CaeModel, CaeResults, CaeJob) for .NET 10. Phase B: original Controller and
+  CaeModel, CaeResults, CaeJob) for .NET 11 (D072). Phase B: original Controller and
   Commands headless, original PMX serialization. Phase C: cross-platform UI
   reusing the original forms/property classes. Progress is tracked in
   [`.project/PARITY_INVENTORY.md`](.project/PARITY_INVENTORY.md).

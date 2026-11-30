@@ -1,6 +1,6 @@
 # Private engineering-record scalar comparison
 
-Task 0012, research only. Python 3/.NET 10 SDK; no packages/application projects,
+Task 0012, research only. Python 3/.NET 11 SDK; no packages/application projects,
 payload type loading, BinaryFormatter or array materialization. Uses the trusted
 SDK NRBF decoder, as does the earlier inventory probe. Original PMX files stay
 outside Git. Temporary bounded graphs are cleaned up.

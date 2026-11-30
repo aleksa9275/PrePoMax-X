@@ -70,7 +70,7 @@ python3 X/Core/check-package.py --archive X/Core/artifacts/development-build/Pre
 
 The package is written under `X/Core/artifacts/development-build/` and includes
 both CLI tools, examples, matching source, license and a hash manifest. It
-requires an installed native .NET 10 runtime. Its two published examples pass
+requires an installed native .NET 11 runtime. Its two published examples pass
 Mac/Linux ARM64, and its extracted source rebuilds independently.
 The native Linux x64 CI job also publishes this ZIP with package/verification
 reports. Use that exact commit's job artifacts to download it. Archive verification
@@ -86,9 +86,9 @@ stays false. Initial strict failure evidence is retained; no tolerance or
 engineering algorithm was changed. Curved-element/full native Windows behavior
 still requires follow-up. See `.project/reports/shared-element-kernel.md`.
 
-Tasks 0013/0015/0017: callable engineering slices targeting .NET 10. The projects
+Tasks 0013/0015/0017: callable engineering slices targeting .NET 11. The projects
 source-link existing engineering files; they do not copy or rewrite algorithms.
-Build with a .NET 10 SDK. No external packages or feeds are required.
+Build with a .NET 11 SDK. No external packages or feeds are required.
 
 ```sh
 dotnet build X/Core/PrePoMaxX.Core.slnx -c Release -m:1

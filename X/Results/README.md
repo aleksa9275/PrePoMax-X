@@ -15,11 +15,11 @@ Task 0089 also restores solver-collapsed pyramids with the original conversion
 helpers, retains original decoded solver connectivity separately and carries
 original GetVtkNodeIds permutations to the renderer.
 
-With native .NET 10 and the exact packages cached by X/Analysis:
+With native .NET 11 and the exact packages cached by X/Analysis:
 
 ```sh
 dotnet build X/Results/PrePoMaxX.Results.slnx -c Release --disable-build-servers -m:1 --source X/Analysis/artifacts/offline-feed
-dotnet X/Results/Inspect/bin/Release/net10.0/PrePoMaxX.InspectResults.dll inspect-frd .project/reports/windows-reference/solver/uniaxial.frd
+dotnet X/Results/Inspect/bin/Release/net11.0/PrePoMaxX.InspectResults.dll inspect-frd .project/reports/windows-reference/solver/uniaxial.frd
 ```
 
 `CaeResults.FrdFileReader.ReadStaticSnapshot` reads completed linear/quadratic tetrahedron, wedge and hexahedron 3D static/frequency/buckling
@@ -84,7 +84,7 @@ No resampling, averaging, invariant computation or FRD/DAT stress reconciliation
 is performed for these histories.
 
 ```sh
-dotnet X/Results/Inspect/bin/Release/net10.0/PrePoMaxX.InspectResults.dll inspect-dat .project/reports/windows-reference/solver/uniaxial.dat
+dotnet X/Results/Inspect/bin/Release/net11.0/PrePoMaxX.InspectResults.dll inspect-dat .project/reports/windows-reference/solver/uniaxial.dat
 ```
 
 The initial boundary admits canonical displacement, force, stress and strain

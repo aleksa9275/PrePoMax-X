@@ -124,7 +124,7 @@ def main():
             (project.parent/"NuGet.Config").write_bytes((HERE/"NuGet.Config").read_bytes())
             original_exception=project.parent/"ExceptionTools.cs"
             original_exception.write_bytes(baseline_exception)
-            project.write_text('<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net10.0</TargetFramework><EnableDefaultCompileItems>false</EnableDefaultCompileItems><NuGetAudit>false</NuGetAudit></PropertyGroup><ItemGroup>'+''.join('<Compile Include="'+str(original_exception if name=="CaeGlobals/ExceptionTools.cs" else ROOT/name)+'" />' for name in names)+'</ItemGroup></Project>')
+            project.write_text('<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net11.0</TargetFramework><EnableDefaultCompileItems>false</EnableDefaultCompileItems><NuGetAudit>false</NuGetAudit></PropertyGroup><ItemGroup>'+''.join('<Compile Include="'+str(original_exception if name=="CaeGlobals/ExceptionTools.cs" else ROOT/name)+'" />' for name in names)+'</ItemGroup></Project>')
             boundary=run(["dotnet","build",str(project),"--disable-build-servers","-v:minimal"],1)
             if "CS0103" not in boundary.stdout or "MessageBoxes" not in boundary.stdout:
                 raise ValueError("Unexpected full mapping boundary")

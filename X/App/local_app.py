@@ -72,7 +72,7 @@ def main():
     if app.exists():
         shutil.rmtree(app)
     # Without what runs of the build output leave there (settings, history, recovery files)
-    shutil.copytree(ROOT / Path(project).parent / 'bin/Release/net10.0', app,
+    shutil.copytree(ROOT / Path(project).parent / 'bin/Release/net11.0', app,
                     ignore=shutil.ignore_patterns('settings.bin', 'history.pmh', '*.pmx', '*.log', 'trace.info', 'Temp'))
     shutil.copy2(app / 'PrePoMax', app / 'PrePoMax.com')
     # The 3D view: libvtkNative and the VTK libraries beside vtkControl.dll (an incremental build may skip the copy)
@@ -88,7 +88,7 @@ def main():
     if json.loads((highs.parent / 'highs-build.json').read_text())['librarySha256'] != sha(highs):
         raise SystemExit('HiGHS does not match its build receipt')
     shutil.copy2(highs, app / highs.name)
-    gmsh_caller = ROOT / 'X/Domain/GmshCaller/bin/Release/net10.0'
+    gmsh_caller = ROOT / 'X/Domain/GmshCaller/bin/Release/net11.0'
     shutil.copy2(highs, gmsh_caller / highs.name)
 
     if kept_settings is not None:
@@ -114,7 +114,7 @@ def main():
     if sha(gmsh) != package['components']['gmsh']['sha256']:
         raise SystemExit('Gmsh does not match the package manifest')
     solver = a.solver.resolve()
-    run('dotnet', ROOT / 'X/App/Configure/bin/Release/net10.0/PrePoMaxX.Configure.dll', '--app', app,
+    run('dotnet', ROOT / 'X/App/Configure/bin/Release/net11.0/PrePoMaxX.Configure.dll', '--app', app,
         '--python', profiles / 'python.json', '--native-tools', profiles / 'tools.json',
         '--gmsh-library', gmsh, '--solver', solver / 'build-registry.json', a.solver_id, solver / 'bin',
         '--default-solver-type', a.default_solver_type,

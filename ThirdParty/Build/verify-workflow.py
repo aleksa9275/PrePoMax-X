@@ -42,8 +42,8 @@ def main():
         profile = json.loads(registry.read_text())["builds"][0]
         report["buildReportSha256"] = sha(build / "build-report.json")
         report["registrySha256"] = sha(registry)
-        solve = ROOT / "X/Execution/Solve/bin/Release/net10.0/PrePoMaxX.Solve.dll"
-        inspect = ROOT / "X/Results/Inspect/bin/Release/net10.0/PrePoMaxX.InspectResults.dll"
+        solve = ROOT / "X/Execution/Solve/bin/Release/net11.0/PrePoMaxX.Solve.dll"
+        inspect = ROOT / "X/Results/Inspect/bin/Release/net11.0/PrePoMaxX.InspectResults.dll"
         solve_command, inspect_command = ["dotnet", solve], ["dotnet", inspect]
         if args.hosts_dir:
             sys.path.insert(0, str(ROOT / "X/Build"))

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Verify the whole original domain assemblies (D062): source lists match the
-original projects, the portable .NET 10 build succeeds, and the original
+original projects, the portable .NET 11 build succeeds, and the original
 Windows net48 sources still compile with the PrePoMax-X edits."""
 import argparse
 import collections

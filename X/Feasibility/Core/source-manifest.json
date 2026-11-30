@@ -3,7 +3,7 @@
   "upstreamRepository": "https://gitlab.com/MatejB/PrePoMax.git",
   "baselineCommit": "de8f73032a72746e3d6d9afd53d9fbd289eb310a",
   "replayCommit": "9e91252563739ee5304cea16c34863dfb17a74d5",
-  "targetFramework": "net10.0",
+  "targetFramework": "net11.0",
   "nugetPackages": [],
   "sourceFiles": [
     {

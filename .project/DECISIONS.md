@@ -1,5 +1,15 @@
 # Decision register
 
+D072 — .NET 11 for every X project, 2026-11-30: the maintainer moved both builds (PrePoMax-mac and
+PrePoMax-X) and every X tool from .NET 10 (runtime 10.0.14) to .NET 11 (runtime 11.0.0, pinned in
+X/Build/targets.json; System.Formats.Nrbf 11.0.0) after the effects were listed. Reason: on macOS
+.NET 10 starts processes with `fork()`, which waits on the process-wide fork lock, so STEP imports
+(one NetGenMesher process per part) ran about four times slower than on .NET 11, which uses
+`posix_spawn` (B025). Both have the same end of support (November 2028, .NET 11 being STS);
+.NET 12 LTS (November 2027) will likely be the next move. The original net48 projects are
+unchanged; PMX files are the same format. Linux packages, the Linux build image and CI images take
+the same SDK and runtime.
+
 D071 — Two builds: the parity port and PrePoMax-X, 2026-11-30: the maintainer splits feature work
 from upstream parity. The parity build is the original application ported unchanged; it needs a
 name distinct from upstream's PrePoMax: PrePoMax-mac and PrePoMax-linux (Windows keeps

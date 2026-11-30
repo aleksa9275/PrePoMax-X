@@ -249,7 +249,7 @@ def main():
     # publish would put the parity PrePoMax.dll over PrePoMax-X's (D071)
     run('dotnet', 'publish', ROOT / 'X/App/Configure/Configure.csproj', '-o', app, *publish)
     run('dotnet', 'publish', ROOT / f'X/App/{project}/{project}.csproj', '-o', app, *publish)
-    if sha(app / 'PrePoMax.dll') != sha(ROOT / f'X/App/{project}/obj/Release/net10.0/osx-arm64/PrePoMax.dll'):
+    if sha(app / 'PrePoMax.dll') != sha(ROOT / f'X/App/{project}/obj/Release/net11.0/osx-arm64/PrePoMax.dll'):
         raise SystemExit(f'The application folder does not hold the {bundle_name} assembly')
     check_runtime(app, 'osx-arm64')
     for item in a.vtk_native.resolve().iterdir():

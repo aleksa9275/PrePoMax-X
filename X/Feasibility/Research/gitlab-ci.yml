@@ -1,7 +1,7 @@
 research-linux-x64:
   extends: .portable-current
   stage: test
-  image: mcr.microsoft.com/dotnet/sdk:10.0
+  image: mcr.microsoft.com/dotnet/sdk:11.0
   tags: [saas-linux-small-amd64]
   timeout: 15m
   variables:

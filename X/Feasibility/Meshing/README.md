@@ -5,7 +5,7 @@ Task 0005: unchanged upstream kernel/header/count/grid types at
 dependencies, source edits or namespace stubs. Attribution and licensing remain
 in the linked original sources and root LICENSE.
 
-Requires an installed .NET 10 SDK, Python 3 and native C++17 compiler (clang++
+Requires an installed .NET 11 SDK, Python 3 and native C++17 compiler (clang++
 or g++). The runner builds only in a disposable temporary directory:
 
 ```sh

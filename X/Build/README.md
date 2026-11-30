@@ -1,6 +1,6 @@
 # PrePoMax-X native components and packages
 
-The application is `X/App` (the original PrePoMax compiled whole on .NET 10 with the Avalonia front end). Its
+The application is `X/App` (the original PrePoMax compiled whole on .NET 11 with the Avalonia front end). Its
 packages are made by `X/App/package_mac.py` (`PrePoMax-X.app`) and `X/App/package_linux.py` (folder and tar.gz)
 from two inputs: X/App itself and a set of **native components** built here. One command builds every native
 component for a target from its pinned recipe and assembles them:
@@ -14,7 +14,7 @@ library or source build), `Gmsh/` (patched 4.13.0 + OCCT 7.7.0), `NativeCad/` (N
 CalculiX solver (`build.py ... --component solver`), then `package_ui.py`. Stages are resumable per
 workspace. Run each target on a matching native host (Linux x64: Podman on Windows, D059; Linux ARM64: the
 local Podman machine with `Linux/Containerfile.build`). The Linux host needs the solver build tools of `ThirdParty/Build` plus
-`patchelf`, .NET 10 SDK and CPython 3.12 to run the scripts. Windows takes the vendored ThirdParty binaries (Netgen,
+`patchelf`, .NET 11 SDK and CPython 3.12 to run the scripts. Windows takes the vendored ThirdParty binaries (Netgen,
 Mmg, QuadWild, HiGHS) and may be assembled from any host; its Gmsh (MSVC build of the patched 4.13.0) and
 CalculiX are pending and listed as missing. The 3D view (`Vtk/`, vtkNative) and QuadWild (`QuadWild/`) are built
 with their own recipes and handed to the X/App packagers.

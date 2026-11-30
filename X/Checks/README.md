@@ -15,7 +15,7 @@ python3 X/Checks/check.py --area domain --area core --dry-run
 
 Areas: `domain`, `core`, `analysis`, `execution`, `results`. `domain`
 (`X/Domain/verify-domain.py`) checks that the generated source lists match the
-original csproj files, builds the whole original assemblies for .NET 10 and
+original csproj files, builds the whole original assemblies for .NET 11 and
 compiles the original net48 CaeGlobals/CaeJob projects (C# 7.3) from reference
 assemblies. The other areas build their test hosts against the same
 `X/Domain` libraries (D062); the historical slice guards and upstream replays

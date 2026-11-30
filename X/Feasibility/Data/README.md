@@ -1,11 +1,11 @@
 # PrePoMax-X engineering data boundary probe
 
-Task 0003 links six unchanged upstream files into an isolated net10.0 executable:
+Task 0003 links six unchanged upstream files into an isolated net11.0 executable:
 Matrix, GeometryMetadata/Entity/Property, IntegrationScale and FrdStreamReader.
 It has no NuGet package or original-project references. Source hashes and the
 baseline pin are in `source-manifest.json`.
 
-From the repository root, with Python, Git and .NET 10 SDK installed:
+From the repository root, with Python, Git and .NET 11 SDK installed:
 
 ```sh
 python3 X/Feasibility/Data/run-data.py --expect-os macOS --expect-architecture Arm64 --output .project/reports/core-data/macos-arm64.json

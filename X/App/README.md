@@ -25,7 +25,7 @@ assembly, on the headless WinForms control model (`X/UI/FormsCompat`) and the do
 
 ```sh
 dotnet build X/App/PrePoMax/PrePoMax.csproj -c Release -p:VtkNativeRuntime=$PWD/X/Build/artifacts/vtk-mac-arm64/vtkNative/runtime
-dotnet X/App/Configure/bin/Release/net10.0/PrePoMaxX.Configure.dll --app <app folder> --python <python.json> \
+dotnet X/App/Configure/bin/Release/net11.0/PrePoMaxX.Configure.dll --app <app folder> --python <python.json> \
   --native-tools <tools.json> --gmsh-library <libgmsh> --solver <build-registry.json> <build id> <bin> --default-solver-type Spooles
 ```
 

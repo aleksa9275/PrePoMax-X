@@ -521,7 +521,7 @@ namespace System.Windows.Forms
 namespace System.Windows.Forms
 {
     /// <summary>Stand-in for the Graphics an original control creates to draw a focus rectangle over itself
-    /// (GDI+ is Windows-only on .NET 10): the rectangle is recorded on the control and the renderer draws it.</summary>
+    /// (GDI+ is Windows-only on .NET 11): the rectangle is recorded on the control and the renderer draws it.</summary>
     public sealed class FocusSurface
     {
         readonly Control _control;

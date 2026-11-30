@@ -5,7 +5,7 @@ production PMX reader/writer. It never loads a type named by a payload, construc
 application objects, invokes BinaryFormatter, enables its compatibility switch
 or materializes decoded arrays. Keep real model inputs outside the repository.
 
-Requirements: Python 3, installed .NET 10 SDK. The research executable explicitly
+Requirements: Python 3, installed .NET 11 SDK. The research executable explicitly
 references the trusted SDK's `System.Formats.Nrbf.dll`, whose version/hash is
 recorded at runtime. This avoids a download for the experiment; an SDK-private
 assembly is **not** a production dependency contract. NuGet feeds are cleared;
@@ -74,8 +74,8 @@ coordinates and connectivity to stdout.
 
 ```sh
 dotnet build X/Feasibility/PmxMesh/PmxMesh.csproj -c Release --source X/Analysis/artifacts/offline-feed
-python3 X/Feasibility/Pmx/inspect-mesh-prefix.py model.pmx X/Feasibility/PmxMesh/bin/Release/net10.0/PmxMesh.dll
-python3 X/Feasibility/Pmx/test-mesh-prefix.py X/Feasibility/PmxMesh/bin/Release/net10.0/PmxMesh.dll X/Feasibility/Pmx/artifacts/task0045
+python3 X/Feasibility/Pmx/inspect-mesh-prefix.py model.pmx X/Feasibility/PmxMesh/bin/Release/net11.0/PmxMesh.dll
+python3 X/Feasibility/Pmx/test-mesh-prefix.py X/Feasibility/PmxMesh/bin/Release/net11.0/PmxMesh.dll X/Feasibility/Pmx/artifacts/task0045
 ```
 
 The comparison requires the controlled PMX fixtures and original exports
@@ -92,9 +92,9 @@ stdout, so keep output from private projects outside version control.
 
 ```sh
 dotnet build X/Feasibility/Pmx/NrbfInventory.csproj -c Release
-python3 X/Feasibility/Pmx/inspect-static-project.py model.pmx X/Feasibility/PmxMesh/bin/Release/net10.0/PmxMesh.dll X/Feasibility/Pmx/bin/Release/net10.0/PrePoMaxX.NrbfInventory.dll
-python3 X/Feasibility/Pmx/compare-embedded-frd.py model.pmx source.frd X/Feasibility/PmxMesh/bin/Release/net10.0/PmxMesh.dll
-python3 X/Feasibility/Pmx/test-static-project.py X/Feasibility/PmxMesh/bin/Release/net10.0/PmxMesh.dll X/Feasibility/Pmx/bin/Release/net10.0/PrePoMaxX.NrbfInventory.dll X/Feasibility/Pmx/artifacts/task0045
+python3 X/Feasibility/Pmx/inspect-static-project.py model.pmx X/Feasibility/PmxMesh/bin/Release/net11.0/PmxMesh.dll X/Feasibility/Pmx/bin/Release/net11.0/PrePoMaxX.NrbfInventory.dll
+python3 X/Feasibility/Pmx/compare-embedded-frd.py model.pmx source.frd X/Feasibility/PmxMesh/bin/Release/net11.0/PmxMesh.dll
+python3 X/Feasibility/Pmx/test-static-project.py X/Feasibility/PmxMesh/bin/Release/net11.0/PmxMesh.dll X/Feasibility/Pmx/bin/Release/net11.0/PrePoMaxX.NrbfInventory.dll X/Feasibility/Pmx/artifacts/task0045
 ```
 
 The field comparison uses the original CaeResults field codecs and FRD reader.
@@ -114,9 +114,9 @@ types or executing any stored command.
 
 ```sh
 dotnet build X/Results/Inspect/Inspect.csproj -c Release --source X/Analysis/artifacts/offline-feed
-python3 X/Feasibility/Pmx/inspect-history.py model.pmx --dat source.dat --results-inspector X/Results/Inspect/bin/Release/net10.0/PrePoMaxX.InspectResults.dll
-python3 X/Feasibility/Pmx/inspect-command-history.py model.pmx X/Feasibility/Pmx/bin/Release/net10.0/PrePoMaxX.NrbfInventory.dll
-python3 X/Feasibility/Pmx/test-history.py X/Feasibility/Pmx/artifacts/task0045 X/Feasibility/Pmx/bin/Release/net10.0/PrePoMaxX.NrbfInventory.dll X/Results/Inspect/bin/Release/net10.0/PrePoMaxX.InspectResults.dll
+python3 X/Feasibility/Pmx/inspect-history.py model.pmx --dat source.dat --results-inspector X/Results/Inspect/bin/Release/net11.0/PrePoMaxX.InspectResults.dll
+python3 X/Feasibility/Pmx/inspect-command-history.py model.pmx X/Feasibility/Pmx/bin/Release/net11.0/PrePoMaxX.NrbfInventory.dll
+python3 X/Feasibility/Pmx/test-history.py X/Feasibility/Pmx/artifacts/task0045 X/Feasibility/Pmx/bin/Release/net11.0/PrePoMaxX.NrbfInventory.dll X/Results/Inspect/bin/Release/net11.0/PrePoMaxX.InspectResults.dll
 ```
 
 History values printed by the result probe are model data. Keep private
@@ -133,8 +133,8 @@ only to a new deck path. The intermediate projection is not a project format.
 
 ```sh
 dotnet build X/Feasibility/PmxDeck/PmxDeck.csproj -c Release --source X/Analysis/artifacts/offline-feed
-python3 X/Feasibility/Pmx/reconstruct-static-deck.py model.pmx X/Feasibility/PmxMesh/bin/Release/net10.0/PmxMesh.dll X/Feasibility/Pmx/bin/Release/net10.0/PrePoMaxX.NrbfInventory.dll X/Feasibility/PmxDeck/bin/Release/net10.0/PmxDeck.dll new-deck.inp
-python3 X/Feasibility/Pmx/test-reconstruction.py X/Feasibility/Pmx/artifacts/task0045 X/Feasibility/PmxMesh/bin/Release/net10.0/PmxMesh.dll X/Feasibility/Pmx/bin/Release/net10.0/PrePoMaxX.NrbfInventory.dll X/Feasibility/PmxDeck/bin/Release/net10.0/PmxDeck.dll
+python3 X/Feasibility/Pmx/reconstruct-static-deck.py model.pmx X/Feasibility/PmxMesh/bin/Release/net11.0/PmxMesh.dll X/Feasibility/Pmx/bin/Release/net11.0/PrePoMaxX.NrbfInventory.dll X/Feasibility/PmxDeck/bin/Release/net11.0/PmxDeck.dll new-deck.inp
+python3 X/Feasibility/Pmx/test-reconstruction.py X/Feasibility/Pmx/artifacts/task0045 X/Feasibility/PmxMesh/bin/Release/net11.0/PmxMesh.dll X/Feasibility/Pmx/bin/Release/net11.0/PrePoMaxX.NrbfInventory.dll X/Feasibility/PmxDeck/bin/Release/net11.0/PmxDeck.dll
 ```
 
 ## Controlled PMX write
@@ -150,8 +150,8 @@ generated PMX before publishing to a new path on a filesystem that supports
 hard links.
 
 ```sh
-python3 X/Feasibility/Pmx/write-controlled-edit.py baseline.pmx new-edited.pmx X/Feasibility/PmxMesh/bin/Release/net10.0/PmxMesh.dll X/Feasibility/Pmx/bin/Release/net10.0/PrePoMaxX.NrbfInventory.dll
-python3 X/Feasibility/Pmx/test-controlled-write.py X/Feasibility/Pmx/artifacts/task0045 X/Feasibility/PmxMesh/bin/Release/net10.0/PmxMesh.dll X/Feasibility/Pmx/bin/Release/net10.0/PrePoMaxX.NrbfInventory.dll
+python3 X/Feasibility/Pmx/write-controlled-edit.py baseline.pmx new-edited.pmx X/Feasibility/PmxMesh/bin/Release/net11.0/PmxMesh.dll X/Feasibility/Pmx/bin/Release/net11.0/PrePoMaxX.NrbfInventory.dll
+python3 X/Feasibility/Pmx/test-controlled-write.py X/Feasibility/Pmx/artifacts/task0045 X/Feasibility/PmxMesh/bin/Release/net11.0/PmxMesh.dll X/Feasibility/Pmx/bin/Release/net11.0/PrePoMaxX.NrbfInventory.dll
 ```
 
 ## Shape-checked static edit and reopen
@@ -164,8 +164,8 @@ must accept both the input and edited model before the new PMX is published.
 The old pinned path remains the default when the flag is omitted.
 
 ```sh
-python3 X/Feasibility/Pmx/write-controlled-edit.py input.pmx edited.pmx X/Feasibility/PmxMesh/bin/Release/net10.0/PmxMesh.dll X/Feasibility/Pmx/bin/Release/net10.0/PrePoMaxX.NrbfInventory.dll --deck-builder X/Feasibility/PmxDeck/bin/Release/net10.0/PmxDeck.dll --modulus-mpa 84500.5 --force-n 42.25
-python3 X/Feasibility/Pmx/reconstruct-static-deck.py edited.pmx X/Feasibility/PmxMesh/bin/Release/net10.0/PmxMesh.dll X/Feasibility/Pmx/bin/Release/net10.0/PrePoMaxX.NrbfInventory.dll X/Feasibility/PmxDeck/bin/Release/net10.0/PmxDeck.dll edited.inp --validate-shape
+python3 X/Feasibility/Pmx/write-controlled-edit.py input.pmx edited.pmx X/Feasibility/PmxMesh/bin/Release/net11.0/PmxMesh.dll X/Feasibility/Pmx/bin/Release/net11.0/PrePoMaxX.NrbfInventory.dll --deck-builder X/Feasibility/PmxDeck/bin/Release/net11.0/PmxDeck.dll --modulus-mpa 84500.5 --force-n 42.25
+python3 X/Feasibility/Pmx/reconstruct-static-deck.py edited.pmx X/Feasibility/PmxMesh/bin/Release/net11.0/PmxMesh.dll X/Feasibility/Pmx/bin/Release/net11.0/PrePoMaxX.NrbfInventory.dll X/Feasibility/PmxDeck/bin/Release/net11.0/PmxDeck.dll edited.inp --validate-shape
 ```
 
 This path covers one linear static step, a temperature-independent elastic

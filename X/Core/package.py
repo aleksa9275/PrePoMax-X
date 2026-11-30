@@ -67,7 +67,7 @@ def main():
             shutil.copyfile(ROOT / "LICENSE", bundle / "LICENSE")
             (bundle / "README.md").write_text("""# PrePoMax-X core development build
 
-Requires the native .NET 10 runtime on Windows x64, Linux x64/ARM64 or macOS ARM64.
+Requires the native .NET 11 runtime on Windows x64, Linux x64/ARM64 or macOS ARM64.
 This framework-dependent bundle contains no runtime, solver, CAD mesher or GUI.
 
 From the extracted directory:
@@ -97,7 +97,7 @@ is not claimed. JSON is tool input, not a production document/serializer choice.
 
 GPLv3 and original Matej Borovinšek attribution are retained; see LICENSE and
 source headers. Corresponding source for this partial build is included.
-Rebuild with an installed .NET 10 SDK:
+Rebuild with an installed .NET 11 SDK:
 
     dotnet build source/X/Core/PrePoMaxX.Core.slnx -c Release -m:1
 

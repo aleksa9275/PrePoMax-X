@@ -94,7 +94,7 @@ namespace FastColoredTextBoxNS
         }
     }
 
-    /// <summary>System.Drawing.Brush stand-in (SolidBrush needs GDI+, which .NET 10 provides only on Windows):
+    /// <summary>System.Drawing.Brush stand-in (SolidBrush needs GDI+, which .NET 11 provides only on Windows):
     /// a solid colour the renderer paints with.</summary>
     public sealed class StyleBrush : IDisposable
     {

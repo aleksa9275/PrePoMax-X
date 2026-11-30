@@ -3,7 +3,7 @@
 native-cad-linux-x64:
   extends: .portable-packages
   stage: test
-  image: mcr.microsoft.com/dotnet/sdk:10.0-noble
+  image: mcr.microsoft.com/dotnet/sdk:11.0-noble
   tags: [saas-linux-small-amd64]
   timeout: 45m
   rules:
@@ -41,7 +41,7 @@ native-cad-linux-x64:
 native-cpu-workflow-linux-x64:
   extends: .portable-packages
   stage: test
-  image: mcr.microsoft.com/dotnet/sdk:10.0-noble
+  image: mcr.microsoft.com/dotnet/sdk:11.0-noble
   tags: [saas-linux-small-amd64]
   # The desktop path can spend several minutes downloading pinned Qt/VTK wheels.
   timeout: 25m

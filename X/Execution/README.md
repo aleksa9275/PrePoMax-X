@@ -19,14 +19,14 @@ registry and prior task boundary, not absence of this explicit research route.
 This modern partial build source-links the original CaeJob.ExecutableJob data,
 Submit/progress/output behavior and original JobStatus enum in their original
 assembly. Mechanical extraction keeps the original WMI/job-object implementation
-in net48-only legacy partials. A .NET 10 platform partial uses structured argument
+in net48-only legacy partials. A .NET 11 platform partial uses structured argument
 lists, native process start/exit, separate output/error capture, fresh evidence
 files, timeout/cancellation and attached descendant cleanup. New platform state
 is NonSerialized; no solver/numerical/persistence policy is selected.
 
     dotnet build X/Execution/PrePoMaxX.Execution.slnx -c Release --source X/Analysis/artifacts/offline-feed
-    dotnet X/Execution/Solve/bin/Release/net10.0/PrePoMaxX.Solve.dll availability
-    dotnet X/Execution/Solve/bin/Release/net10.0/PrePoMaxX.Solve.dll inspect-monitor .project/reports/windows-reference/solver/uniaxial.sta .project/reports/windows-reference/solver/uniaxial.cvg
+    dotnet X/Execution/Solve/bin/Release/net11.0/PrePoMaxX.Solve.dll availability
+    dotnet X/Execution/Solve/bin/Release/net11.0/PrePoMaxX.Solve.dll inspect-monitor .project/reports/windows-reference/solver/uniaxial.sta .project/reports/windows-reference/solver/uniaxial.cvg
 
 The offline feed requires the exact packages already restored by X/Analysis.
 Use an ordinary approved NuGet restore if the cache/feed has not been prepared.
@@ -43,7 +43,7 @@ lookup, newest-version selection or alternative sparse backend is used.
 Once the pinned Windows files are available on native Windows, the prepared
 command is:
 
-    dotnet X/Execution/Solve/bin/Release/net10.0/PrePoMaxX.Solve.dll run-static windows-reference-2.22 <solver-directory> X/Analysis/StaticDeck/cube-mesh.inp X/Analysis/StaticDeck/cube-analysis.json <new-run-directory> 120
+    dotnet X/Execution/Solve/bin/Release/net11.0/PrePoMaxX.Solve.dll run-static windows-reference-2.22 <solver-directory> X/Analysis/StaticDeck/cube-mesh.inp X/Analysis/StaticDeck/cube-analysis.json <new-run-directory> 120
 
 The host checks profile/host/executable/runtime hashes before creating a run,
 generates the original bounded static deck, launches directly with `-i analysis`,
@@ -61,9 +61,9 @@ Process tests use a clearly marked native .NET helper, never an imitation solver
 
 ## CPU thread recommendations
 
-    dotnet X/Execution/Solve/bin/Release/net10.0/PrePoMaxX.Solve.dll thread-plan
-    dotnet X/Execution/Solve/bin/Release/net10.0/PrePoMaxX.Solve.dll thread-plan --threads auto --jobs 2
-    dotnet X/Execution/Solve/bin/Release/net10.0/PrePoMaxX.Solve.dll thread-plan --threads 8 --jobs 2
+    dotnet X/Execution/Solve/bin/Release/net11.0/PrePoMaxX.Solve.dll thread-plan
+    dotnet X/Execution/Solve/bin/Release/net11.0/PrePoMaxX.Solve.dll thread-plan --threads auto --jobs 2
+    dotnet X/Execution/Solve/bin/Release/net11.0/PrePoMaxX.Solve.dll thread-plan --threads 8 --jobs 2
 
 The modern-only callable `CaeJob.SolverThreadPlan.Create` recommends
 `max(1, floor(available logical CPUs * 0.75))`. The CLI obtains the process's

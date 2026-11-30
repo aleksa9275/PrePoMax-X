@@ -13,7 +13,7 @@ identities remain exact. No private models, GUI, mesher or solver execution.
 python3 X/Feasibility/Research/run-research.py --expect-architecture X64 --output-dir /tmp/research-output
 ```
 
-Requires Linux, Python 3, Git, g++ and .NET 10 SDK, including trusted NRBF decoder.
+Requires Linux, Python 3, Git, g++ and .NET 11 SDK, including trusted NRBF decoder.
 The additive GitLab job runs only for push/manual pipelines on
 research/native-feasibility. It does not run private model comparisons or graphics.
 Job artifacts include failures; configuration is not a hosted pass.

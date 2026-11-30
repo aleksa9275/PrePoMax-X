@@ -69,10 +69,10 @@ regions/DOFs, omitted model keywords, invalid numeric values and unsupported
 flags are rejected before writing. This increment generates solver input; it
 does not run the solver or provide a desktop application.
 
-With a native .NET 10 SDK, from the repository root:
+With a native .NET 11 SDK, from the repository root:
 
     dotnet build X/Analysis/PrePoMaxX.Analysis.slnx -c Release
-    dotnet X/Analysis/StaticDeck/bin/Release/net10.0/PrePoMaxX.StaticDeck.dll build-static X/Analysis/StaticDeck/cube-mesh.inp X/Analysis/StaticDeck/cube-analysis.json new-cube.inp
+    dotnet X/Analysis/StaticDeck/bin/Release/net11.0/PrePoMaxX.StaticDeck.dll build-static X/Analysis/StaticDeck/cube-mesh.inp X/Analysis/StaticDeck/cube-analysis.json new-cube.inp
 
 The example reuses the retained analytical cube: eight nodes, one C3D8 element,
 E = 210000 MPa, nu = 0.3, twelve constrained node/DOFs, and 25 N on each of four
@@ -90,7 +90,7 @@ input files and existing outputs are preserved.
 
 The smaller material-only command remains available:
 
-    dotnet X/Analysis/MaterialDeck/bin/Release/net10.0/PrePoMaxX.MaterialDeck.dll write-isotropic Steel "210 GPa" 0.3 new-material.inp --pressure-unit MPa
+    dotnet X/Analysis/MaterialDeck/bin/Release/net11.0/PrePoMaxX.MaterialDeck.dll write-isotropic Steel "210 GPa" 0.3 new-material.inp --pressure-unit MPa
 
 Typed export snapshots evaluated quantities in the caller's culture before
 calling the original invariant-culture keyword writers. Source equations are

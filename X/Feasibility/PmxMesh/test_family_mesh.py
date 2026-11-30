@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 import unittest
 ROOT=Path(__file__).resolve().parents[3]
-HOST=ROOT/'X/Feasibility/PmxMesh/bin/Release/net10.0/PmxMesh.dll'
+HOST=ROOT/'X/Feasibility/PmxMesh/bin/Release/net11.0/PmxMesh.dll'
 
 class FamilyMesh(unittest.TestCase):
     def run_mesh(self,data):

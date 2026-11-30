@@ -12,7 +12,7 @@ using System.Linq;
 
 namespace System.Windows.Forms
 {
-    /// <summary>Designer font description (System.Drawing.Font needs GDI+, which is Windows-only on .NET 10).</summary>
+    /// <summary>Designer font description (System.Drawing.Font needs GDI+, which is Windows-only on .NET 11).</summary>
 
     /// <summary>An original embedded image (Properties.Resources entry) by name and repository file.</summary>
     public sealed class ImageResource : Bitmap

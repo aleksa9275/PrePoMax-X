@@ -1,7 +1,7 @@
 {
   "version": 1,
   "dependencies": {
-    "net10.0": {
+    "net11.0": {
       "CommandLineParser": {
         "type": "Direct",
         "requested": "[2.9.1, 2.9.1]",
@@ -235,8 +235,8 @@
       },
       "System.Formats.Nrbf": {
         "type": "Transitive",
-        "resolved": "10.0.14",
-        "contentHash": "pl9R3NfEKEYnU9Dj74AKRpe3tFQEA4tcLepHLOUQVT2vAyTW6E+WeKS3+JydxYnig4hXtLOrLNDcBkUNzm+9FA=="
+        "resolved": "11.0.0",
+        "contentHash": "y74qN1fv91s5+A3a3or4zpAI93l8HE5hJ9aTZlbH6zq7f3tF19luVZAwgk4UAsZ17WUFWU7MyJKDFzjpY/9h3Q=="
       },
       "System.Management": {
         "type": "Transitive",
@@ -327,7 +327,7 @@
         "type": "Project",
         "dependencies": {
           "CaeGlobals": "[1.0.0, )",
-          "System.Formats.Nrbf": "[10.0.14, 10.0.14]"
+          "System.Formats.Nrbf": "[11.0.0, 11.0.0]"
         }
       },
       "PrePoMaxX.FormsCompat": {

@@ -1,8 +1,8 @@
 # PrePoMax-X upstream-source core probe
 
-An experimental .NET 10 CLI linking seven unmodified upstream C# files. It demonstrates ASCII/binary STL read/write and selected Vec3D/FeNode mathematics. No WinForms, VTK, C++/CLI, mesher, solver, NuGet package or whole-engineering-project reference is used. This is a bounded feasibility result, not the portable application or proof of PMX/command/model compatibility.
+An experimental .NET 11 CLI linking seven unmodified upstream C# files. It demonstrates ASCII/binary STL read/write and selected Vec3D/FeNode mathematics. No WinForms, VTK, C++/CLI, mesher, solver, NuGet package or whole-engineering-project reference is used. This is a bounded feasibility result, not the portable application or proof of PMX/command/model compatibility.
 
-Prerequisites: .NET 10 SDK, Python 3.9+ and Git. Run from the repository root:
+Prerequisites: .NET 11 SDK, Python 3.9+ and Git. Run from the repository root:
 
 ```sh
 python3 X/Feasibility/Core/run-probe.py --output X/Feasibility/Core/artifacts/baseline.json
@@ -17,8 +17,8 @@ For direct inspection:
 
 ```sh
 dotnet build X/Feasibility/Core/CoreProbe.csproj -c Release --disable-build-servers
-dotnet X/Feasibility/Core/bin/Release/net10.0/PrePoMaxX.CoreProbe.dll inspect APIs/Python/Test_Scripts/Models/cube.stl
-dotnet X/Feasibility/Core/bin/Release/net10.0/PrePoMaxX.CoreProbe.dll --self-test
+dotnet X/Feasibility/Core/bin/Release/net11.0/PrePoMaxX.CoreProbe.dll inspect APIs/Python/Test_Scripts/Models/cube.stl
+dotnet X/Feasibility/Core/bin/Release/net11.0/PrePoMaxX.CoreProbe.dll --self-test
 ```
 
 Successful inspection emits JSON triangle count/bounds. Exit codes: 0 success, 1 input/check failure, 2 usage error. No model files are overwritten. `--self-test` uses the upstream cube fixture copied as an output asset; synthetic STL wire data and non-origin transformations have independently specified expected results.
@@ -55,9 +55,9 @@ python3 X/Feasibility/Core/run-podman.py --platform linux/amd64
 python3 X/Feasibility/Core/run-podman.py --skip-build
 ```
 
-The image recipe uses Microsoft's .NET 10 SDK and installs Python/Git during preparation. Only the Containerfile is sent as build context. Tests run with networking disabled, a read-only repository and container root, and disposable `/tmp` build artifacts. JSON reports are captured and written by the host to ignored `artifacts/podman/` by default; use `--output-dir` to retain evidence elsewhere. A container/probe failure writes `success: false` and diagnostic text in that revision's report, returns nonzero and stops before the next revision. Image acquisition/build failures return nonzero before probe reports exist. No Git objects are fetched, branches changed, or files committed/pushed. The checkout must already contain both manifest-pinned source commits. Git worktrees whose object database is outside the mounted repository are not supported by this runner.
+The image recipe uses Microsoft's .NET 11 SDK and installs Python/Git during preparation. Only the Containerfile is sent as build context. Tests run with networking disabled, a read-only repository and container root, and disposable `/tmp` build artifacts. JSON reports are captured and written by the host to ignored `artifacts/podman/` by default; use `--output-dir` to retain evidence elsewhere. A container/probe failure writes `success: false` and diagnostic text in that revision's report, returns nonzero and stops before the next revision. Image acquisition/build failures return nonzero before probe reports exist. No Git objects are fetched, branches changed, or files committed/pushed. The checkout must already contain both manifest-pinned source commits. Git worktrees whose object database is outside the mounted repository are not supported by this runner.
 
-Each run verifies both pinned revisions and compares source/fixture hashes, per-check outcomes, raw parser observations, CLI contracts and cube geometry against the recorded macOS results. Image ID/digest, recipe hash, actual SDK/runtime, Podman versions, client/server architecture and cross-architecture status are retained. The tested immutable local image ID is used for execution; the base image follows .NET 10's patch line, so this is not a locked release build. `--skip-build` reuses the cached image only when its build label matches the current recipe hash.
+Each run verifies both pinned revisions and compares source/fixture hashes, per-check outcomes, raw parser observations, CLI contracts and cube geometry against the recorded macOS results. Image ID/digest, recipe hash, actual SDK/runtime, Podman versions, client/server architecture and cross-architecture status are retained. The tested immutable local image ID is used for execution; the base image follows .NET 11's patch line, so this is not a locked release build. `--skip-build` reuses the cached image only when its build label matches the current recipe hash.
 
 On Apple Silicon, Linux ARM64 uses a hardware-virtualized Linux VM. Linux amd64 containers require translation/emulation; a passing translated run is supplemental evidence and does not satisfy native Linux x64 acceptance. No automatic VM creation, start, stop, resource changes or translation installation is performed by the runner. Podman Desktop is optional for these CLI tests. See `.project/reports/core-feasibility.md` for actual results and remaining platform gates.
 
@@ -71,7 +71,7 @@ CI scope. The maintainer commits/pushes the reviewed changes; the agent does not
 publish them. No account credentials or project variables need to be added to
 this job: GitLab handles checkout, and the upstream release fetch is public.
 
-The job uses the .NET 10 SDK image, installs Python/Git in its ephemeral
+The job uses the .NET 11 SDK image, installs Python/Git in its ephemeral
 container, fetches the official release branch to obtain the divergent pinned
 commit, runs comparison regression checks, then invokes:
 
@@ -90,7 +90,7 @@ before execution, preventing stale successful replay evidence.
 
 Reports retain actual SDK/runtime versions, runner/job/pipeline identifiers,
 image reference and tooling hashes, using only selected non-secret environment
-fields. The image tag follows .NET 10 patch releases; the runner log's resolved
+fields. The image tag follows .NET 11 patch releases; the runner log's resolved
 image digest must accompany downloaded evidence before acceptance. Python and
 .NET process architecture assertions alone cannot prove the underlying host
 is native: also inspect the actual hosted runner and job log. Configuration,

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "baselineCommit": "de8f73032a72746e3d6d9afd53d9fbd289eb310a",
-  "targetFramework": "net10.0",
+  "targetFramework": "net11.0",
   "sourceFiles": [
     {
       "path": "CaeMesh/GeometryMetadata/GeometryMetadata.cs",

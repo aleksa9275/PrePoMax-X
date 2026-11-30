@@ -1,6 +1,6 @@
 # Original Controller host (Phase B)
 
-Build `dotnet build X/Controller/PrePoMaxX.Controller.slnx`. The .NET 10 assembly
+Build `dotnet build X/Controller/PrePoMaxX.Controller.slnx`. The .NET 11 assembly
 keeps the original `PrePoMax` identity and compiles the whole Controller, every
 original Commands compile item, mesher runners, settings, annotations, Python
 engine/gateways/journal, and APIs. Source inclusion is checked against the original

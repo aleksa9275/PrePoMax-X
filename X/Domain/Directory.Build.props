@@ -1,9 +1,9 @@
 <Project>
-  <!-- PrePoMax-X Phase A (D062): whole original assemblies for .NET 10.
+  <!-- PrePoMax-X Phase A (D062): whole original assemblies for .NET 11.
        Source lists are generated from the original net48 .csproj files by
        domain_sources.py so both builds compile the same files. -->
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <LangVersion>13</LangVersion>
     <Nullable>disable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>

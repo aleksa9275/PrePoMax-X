@@ -1,7 +1,7 @@
 // The per-form bounds comparison (M3-1a): every original form class is constructed as the application constructs
 // it (InitializeComponent; reference arguments null), laid out, and the bounds of every control are written as JSON.
 // The same source runs twice: on .NET Framework 4.8 with WinForms and the original 3.0.1 (Windows, or CrossOver as
-// evidence), and on .NET 10 with the FormsCompat control model and X/App. compare.py compares the two files.
+// evidence), and on .NET 11 with the FormsCompat control model and X/App. compare.py compares the two files.
 // C# 7.3: it is compiled by the net48 project too.
 using System;
 using System.Collections.Generic;

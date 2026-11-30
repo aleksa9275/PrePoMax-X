@@ -1,7 +1,7 @@
 analysis-workflow-linux-x64:
   extends: [.portable-current, .portable-packages]
   stage: test
-  image: mcr.microsoft.com/dotnet/sdk:10.0
+  image: mcr.microsoft.com/dotnet/sdk:11.0
   tags: [saas-linux-small-amd64]
   timeout: 10m
   variables:

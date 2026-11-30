@@ -1,4 +1,4 @@
-// A recording GDI+ painting surface (M2). System.Drawing.Common is Windows-only on .NET 10, so the original
+// A recording GDI+ painting surface (M2). System.Drawing.Common is Windows-only on .NET 11, so the original
 // paint handlers (the 3.0.1 layup diagram of FrmSection, the property grid's missing-value painter, original
 // owner-drawn controls) draw on this Graphics instead: every call is kept as a command, in order, with the pen,
 // brush, clip and smoothing state of the moment, and the UI replays the commands with its own painter (Qt's

@@ -2,7 +2,7 @@
 // Original SHA256 6518e9fc207bc0a1a632742a8481f3237bcff9eccdf272e349952c84ae13da53
 // Original source: PrePoMax, Copyright (C) 2016-2026 Matej Borovinšek; root LICENSE.
 // Rewrite x1: CollapsableGroupBox measures its caption on a GDI+ bitmap; the renderer's font metrics measure it instead.
-// Rewrite x1: CollapsableGroupBox keeps an unused GDI+ brush (SolidBrush needs GDI+ on .NET 10).
+// Rewrite x1: CollapsableGroupBox keeps an unused GDI+ brush (SolidBrush needs GDI+ on .NET 11).
 #line 1 "../../../../../../UserControls/GroupBoxes/CollapsableGroupBox.cs"
 // PrePoMax - Copyright (C) 2016-2026 Matej Borovinšek
 //

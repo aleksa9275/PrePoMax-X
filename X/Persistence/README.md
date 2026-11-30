@@ -2,7 +2,7 @@
 
 The original Controller retains its PMX envelope, mesh/results streams and command
 history format. Original clone/dump entry points use the small
-`CaeGlobals.BinarySerialization` seam. On .NET 10 a restricted serializer must be
+`CaeGlobals.BinarySerialization` seam. On .NET 11 a restricted serializer must be
 installed; unrestricted BinaryFormatter is never enabled. The original net48
 implementation retains its existing formatter behaviour.
 

@@ -71,7 +71,7 @@ Check("original assembly and serialized field identities",()=>{
 });
 Check("read and write do not select unsafe serialization",()=>{
     // The original Selection copy constructor deep-copies with BinaryFormatter. It is part of the whole
-    // original assembly (D062), but BinaryFormatter stays disabled on .NET 10 until Phase B adds
+    // original assembly (D062), but BinaryFormatter stays disabled on .NET 11 until Phase B adds
     // allowlisted original serialization: using it must fail, not silently enable unsafe serialization.
     Require(typeof(Selection).GetConstructor(new[]{typeof(Selection),typeof(bool),typeof(bool)})!=null);
 #pragma warning disable SYSLIB0011
