@@ -8,7 +8,8 @@
 The P1 package supplies CPython 3.12, Netgen, Mmg, Gmsh and lib3mf; this repository supplies X/App (built
 here), GmshCaller (built from the current sources), QuadWild (X/Build/QuadWild), HiGHS (X/Build/Highs, 3.0.2),
 optionally Netgen (X/Build/NativeCad, --netgen) and the vtkNative runtime (X/Build/Vtk). The output holds app/ (PrePoMax, PrePoMax.com, PrePoMaxX.runtime.json, settings.bin),
-profiles/ (python.json, tools.json) and PrePoMax-X.command, which starts the application. Nothing is installed or
+profiles/ (python.json, tools.json) and PrePoMax-X.command (PrePoMax-mac.command with --flavor parity), which starts
+the application. Nothing is installed or
 copied over an existing application; the output folder is replaced only below it. A local working folder, not a
 release package (P1/M5).
 """
@@ -45,8 +46,12 @@ def main():
     p.add_argument('--netgen', type=Path, help='a NetGenMesher runtime of X/Build/NativeCad (default: the package\'s)')
     p.add_argument('--quadwild', type=Path, default=ROOT / 'X/Build/artifacts/quadwild-mac-arm64/runtime')
     p.add_argument('--work-directory', type=Path, help='The solver work directory (default: <output>/work)')
+    p.add_argument('--flavor', choices=('x', 'parity'), default='x',
+                   help='x: PrePoMax-X with its features (default); parity: the unchanged port (D071)')
     p.add_argument('--output', type=Path, required=True)
     a = p.parse_args()
+    project = 'X/App/PrePoMaxX/PrePoMaxX.csproj' if a.flavor == 'x' else 'X/App/PrePoMax/PrePoMax.csproj'
+    name = 'PrePoMax-X' if a.flavor == 'x' else 'PrePoMax-mac'
     resources = a.package.resolve() / 'Contents/Resources'
     package = json.loads((resources / 'package.json').read_text())
     out = a.output.resolve()
@@ -56,7 +61,7 @@ def main():
 
     # Builds: the whole original application, its Configure tool and GmshCaller from the current sources
     run('python3', 'X/UI/generate-original-forms.py', '--check')
-    run('dotnet', 'build', 'X/App/PrePoMax/PrePoMax.csproj', '-c', 'Release', '-v:q', f'-p:VtkNativeRuntime={a.vtk_native.resolve()}')
+    run('dotnet', 'build', project, '-c', 'Release', '-v:q', f'-p:VtkNativeRuntime={a.vtk_native.resolve()}')
     run('dotnet', 'build', 'X/App/Configure/Configure.csproj', '-c', 'Release', '-v:q')
     run('dotnet', 'build', 'X/Domain/GmshCaller', '-c', 'Release', '-v:q')
 
@@ -67,12 +72,14 @@ def main():
     if app.exists():
         shutil.rmtree(app)
     # Without what runs of the build output leave there (settings, history, recovery files)
-    shutil.copytree(ROOT / 'X/App/PrePoMax/bin/Release/net10.0', app,
+    shutil.copytree(ROOT / Path(project).parent / 'bin/Release/net10.0', app,
                     ignore=shutil.ignore_patterns('settings.bin', 'history.pmh', '*.pmx', '*.log', 'trace.info', 'Temp'))
     shutil.copy2(app / 'PrePoMax', app / 'PrePoMax.com')
     # The 3D view: libvtkNative and the VTK libraries beside vtkControl.dll (an incremental build may skip the copy)
     for item in a.vtk_native.resolve().iterdir():
         if item.is_file() and not item.name.startswith('vtkControl.'):
+            if (app / item.name).is_symlink() or (app / item.name).exists():
+                (app / item.name).unlink()
             shutil.copy2(item, app / item.name, follow_symlinks=False)
     if not (app / 'libvtkNative.dylib').exists():
         raise SystemExit('The vtkNative runtime has no libvtkNative.dylib')
@@ -116,14 +123,14 @@ def main():
 
     # The launcher: the application with its own runtime profile; a leftover recovery file of a killed run is the
     # user's to keep, so it is not removed here
-    launcher = out / 'PrePoMax-X.command'
+    launcher = out / f'{name}.command'
     launcher.write_text(f'#!/bin/bash\n# Starts the original PrePoMax (X/App) with the Avalonia front end; arguments as the original command line\n'
                         'export DOTNET_ROLL_FORWARD="${DOTNET_ROLL_FORWARD:-Major}"\n'
                         f'exec dotnet "{app}/PrePoMax.dll" "$@"\n')
     launcher.chmod(launcher.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
     (out / 'local-app.json').write_text(json.dumps({
         'schemaVersion': 1, 'package': str(a.package.resolve()), 'solver': str(solver), 'solverId': a.solver_id,
-        'frontEnd': 'avalonia', 'vtkNative': str(a.vtk_native.resolve()), 'quadwild': str(a.quadwild.resolve()),
+        'flavor': a.flavor, 'frontEnd': 'avalonia', 'vtkNative': str(a.vtk_native.resolve()), 'quadwild': str(a.quadwild.resolve()),
         'revision': subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=ROOT, capture_output=True, text=True).stdout.strip(),
     }, indent=2) + '\n')
     print(f'Ready: {launcher}')

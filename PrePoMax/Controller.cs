@@ -12160,6 +12160,8 @@ namespace PrePoMax
             try
             {
                 string[] uniquePartNames = partNames.Where(name => name != null).Distinct().ToArray();
+                // PrePoMax-X (D071) meshes touching parts together here; PrePoMax has no implementation
+                MeshPartsTogether(ref uniquePartNames, batchDirectory, generatedMeshes, generatedMeshPartNames, errors);
                 for (int i = 0; i < uniquePartNames.Length; i++)
                 {
                     string partName = uniquePartNames[i];
@@ -12255,7 +12257,8 @@ namespace PrePoMax
             //
             totalWatch.Stop();
             performance.Total = totalWatch.Elapsed.TotalSeconds;
-            successfulPartNames = generatedMeshes.Select(item => item.GeometryPart.Name).ToArray();
+            successfulPartNames = generatedMeshes.SelectMany(item => item.GeometryPartNames ??
+                                                                     new string[] { item.GeometryPart.Name }).ToArray();
             _lastMeshedPartNames = successfulPartNames;
             _lastMeshedModelPartNames = generatedMeshes.SelectMany(item => item.Mesh.Parts.Keys).ToArray();
             _lastMeshingErrors = errors.ToArray();
@@ -12273,6 +12276,13 @@ namespace PrePoMax
             //
             return generatedMeshes.Count > 0;
         }
+        /// <summary>
+        /// A hook of PrePoMax-X (D071): meshes some of the parts together, adds their meshes and takes them out of
+        /// the part names. Without an implementation - PrePoMax itself - the call is removed by the compiler.
+        /// </summary>
+        partial void MeshPartsTogether(ref string[] partNames, string batchDirectory,
+                                       List<GeneratedMeshData> generatedMeshes, HashSet<string> generatedMeshPartNames,
+                                       List<string> errors);
         private string GetMesherTimeLimitError()
         {
             return "The mesher was still running after the time limit of " + _settings.Meshing.MesherTimeLimit +

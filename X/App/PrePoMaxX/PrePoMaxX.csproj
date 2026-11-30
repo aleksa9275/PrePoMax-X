@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- PrePoMax-X (D071): the application of the parity build and the maintainer's features (X/Features). The features
+       reach the original code only through its hook points, which the parity build leaves unset. The assembly keeps
+       its original name, so upstream's runner and scripts work with both builds. -->
+  <Import Project="../Application.props" />
+  <PropertyGroup>
+    <DefineConstants>$(DefineConstants);PREPOMAX_X</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Features/**/*.cs" Exclude="../../Features/**/bin/**;../../Features/**/obj/**" LinkBase="X/Features" />
+  </ItemGroup>
+</Project>

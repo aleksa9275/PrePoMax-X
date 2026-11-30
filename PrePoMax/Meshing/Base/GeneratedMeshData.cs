@@ -11,6 +11,8 @@ namespace PrePoMax
     internal class GeneratedMeshData
     {
         public GeometryPart GeometryPart;
+        // The geometry parts meshed together into this mesh (PrePoMax-X, D071); null for GeometryPart alone
+        public string[] GeometryPartNames;
         public string MeshFileName;
         public bool? ConvertToSecondOrder;
         public bool SmoothShaded;

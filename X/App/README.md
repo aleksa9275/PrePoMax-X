@@ -1,5 +1,9 @@
 # The original application compiled whole (M2)
 
+Two builds (D071) compile the same sources (`Application.props`): `PrePoMax/PrePoMax.csproj`, the parity port
+(PrePoMax-mac, PrePoMax-linux), and `PrePoMaxX/PrePoMaxX.csproj`, PrePoMax-X, which adds `X/Features` and is what the
+packages ship. Parity checks run on the first; `local_app.py --flavor parity` assembles it.
+
 `X/App` builds the original PrePoMax application for macOS and Linux: the whole `PrePoMax` assembly (Controller,
 Commands, every form, FrmMain and the original `Program` with its command line) and the whole `UserControls`
 assembly, on the headless WinForms control model (`X/UI/FormsCompat`) and the domain libraries (`X/Domain`).

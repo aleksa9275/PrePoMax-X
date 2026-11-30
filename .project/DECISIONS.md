@@ -1,5 +1,19 @@
 # Decision register
 
+D071 — Two builds: the parity port and PrePoMax-X, 2026-11-30: the maintainer splits feature work
+from upstream parity. The parity build is the original application ported unchanged; it needs a
+name distinct from upstream's PrePoMax: PrePoMax-mac and PrePoMax-linux (Windows keeps
+the original). PrePoMax-X is the build that ships with the maintainer's features. Both compile
+the same original sources (X/App/Application.props); features live in X/Features, which only the
+PrePoMax-X project compiles (into the same assembly, so a feature can extend the partial
+Controller), and original files get only small hook points: `partial void` methods (C# 7.3,
+net48-compilable, so upstream merges stay easy) that the parity build leaves unimplemented and
+the compiler removes. D061/D062 parity checks keep running against the parity build. PMX files saved by PrePoMax-X stay
+readable by the original: feature settings are stored so the original ignores them and keeps the
+mesh already in the file. First feature: F001 widened to coinciding surface edges of separate
+parts (no compound part needed) and edges lying on another face (T-junctions) meshing with
+shared nodes.
+
 D070 — The solver as the Windows release builds it, multithreaded, 2026-11-23: PaStiX
 was missing (B018) and an audit of the original ccx_dynamic.exe found two more gaps (B019
 external behaviours, B020 serial SPOOLES), so D060's "PARDISO is the only exception" was not

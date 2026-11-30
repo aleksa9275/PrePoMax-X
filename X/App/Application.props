@@ -1,0 +1,54 @@
+<Project>
+  <!-- The application both builds compile (D071): the parity port (PrePoMax/PrePoMax.csproj: PrePoMax-mac,
+       PrePoMax-linux) and PrePoMax-X (PrePoMaxX/PrePoMaxX.csproj: the same plus X/Features). -->  <!-- The whole original PrePoMax assembly (M2): the domain part (X/Domain/PrePoMax), the forms and FrmMain generated
+       by X/UI/generate-original-forms.py, and the original Program - PrePoMax with its original command line. -->
+  <PropertyGroup>
+    <AssemblyName>PrePoMax</AssemblyName><RootNamespace>PrePoMax</RootNamespace><OutputType>Exe</OutputType>
+    <StartupObject>PrePoMax.Program</StartupObject>
+  </PropertyGroup>
+  <Import Project="$(MSBuildThisFileDirectory)../Domain/PrePoMax/Sources.g.props" />
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)../UI/Workbench/OriginalForms/PrePoMax/**/*.g.cs" LinkBase="Original/Shared" />
+    <Compile Include="$(MSBuildThisFileDirectory)Original/PrePoMax/**/*.g.cs" LinkBase="Original/App" />
+    <!-- Platform parts of the X host: Python runtime profile, tool manifest, solver build, mesher memory, the
+         automation server with portable permission boundaries -->
+    <Compile Include="$(MSBuildThisFileDirectory)../Controller/Host/PythonRuntime.cs;$(MSBuildThisFileDirectory)../Controller/Host/NativeTools.cs;$(MSBuildThisFileDirectory)../Controller/Host/SolverRuntime.cs;$(MSBuildThisFileDirectory)../Controller/Host/MesherMemory.cs;$(MSBuildThisFileDirectory)../Controller/Host/RpcServer.Portable.g.cs;$(MSBuildThisFileDirectory)../Controller/Host/RpcSessionInfoWriter.Portable.g.cs;$(MSBuildThisFileDirectory)../Controller/Host/OriginalCommandTools.g.cs;$(MSBuildThisFileDirectory)../Controller/Host/OriginalPersistence.cs" LinkBase="X" />
+    <Compile Include="$(MSBuildThisFileDirectory)PrePoMax/XRuntime.cs" Link="XRuntime.cs" />
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)../Controller/Host/spatial.py" LogicalName="PrePoMaxX.SpatialPython" />
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)../Persistence/allowed-types.txt" LogicalName="PrePoMaxX.AllowedTypes" />
+    <PackageReference Include="CommandLineParser" Version="[2.9.1]" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../Domain/CaeModel/CaeModel.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../Domain/CaeJob/CaeJob.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../Domain/APIs/APIs.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../Persistence/Persistence.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)UserControls/UserControls.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../UI/FormsCompat/FormsCompat.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)FrontEnd/FrontEnd.csproj" />
+  </ItemGroup>
+  <!-- The original post-build files (PrePoMax.csproj PostBuildEvent and Build/PythonApiHelp.targets): the agent skill
+       and the Python API help page beside the application, generated with the same Markdig version upstream uses -->
+  <ItemGroup>
+    <PackageDownload Include="Markdig" Version="[1.3.2]" />
+    <None Include="$(RepositoryRoot)AgentSkill/prepomax/SKILL.md" Link="Help/Python/SKILL.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Import Project="$(RepositoryRoot)PrePoMax/Build/PythonApiHelp.targets" />
+  <PropertyGroup>
+    <PythonApiHelpSource>$(RepositoryRoot)Python_API_Overview.md</PythonApiHelpSource>
+    <PythonApiHelpStyle>$(RepositoryRoot)PrePoMax/Help/Python/Python_API_Overview.css</PythonApiHelpStyle>
+    <PythonApiHelpMarkdigAssembly>$(NuGetPackageRoot)markdig/1.3.2/lib/netstandard2.0/Markdig.dll</PythonApiHelpMarkdigAssembly>
+  </PropertyGroup>
+  <!-- OutDir is set after the project body; the original's $(TargetDir) output is resolved when the target runs -->
+  <Target Name="PythonApiHelpOutputPath" BeforeTargets="GeneratePythonApiHelp">
+    <PropertyGroup><PythonApiHelpOutput>$(TargetDir)Help/Python/Python_API_Overview.html</PythonApiHelpOutput></PropertyGroup>
+  </Target>
+  <Target Name="PublishPythonApiHelp" AfterTargets="Publish">
+    <GeneratePythonApiHelpHtml SourcePath="$(PythonApiHelpSource)" StylePath="$(PythonApiHelpStyle)"
+                               OutputPath="$(PublishDir)Help/Python/Python_API_Overview.html" />
+  </Target>
+  <!-- The 3D view: libvtkNative and the VTK libraries beside vtkControl.dll (X/Build/Vtk/build.py runtime folder), as
+       for the workbench -->
+  <ItemGroup Condition="'$(VtkNativeRuntime)' != ''">
+    <None Include="$(VtkNativeRuntime)/libvtk*;$(VtkNativeRuntime)/vtk*.dll;$(VtkNativeRuntime)/vtk-build.json;$(VtkNativeRuntime)/VTK-Copyright.txt"
+          Exclude="$(VtkNativeRuntime)/vtkControl.*" LinkBase="." CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

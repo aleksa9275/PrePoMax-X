@@ -1,9 +1,30 @@
 # F001 — Automatic shell-junction connectivity
 
-Status: **Proposed**. Recorded 2026-10-14 (Europe/Belgrade).
-Source: maintainer suggestion in conversation; initial geometry confirmed as
-**shell surfaces**. Priority and scheduling: unset. Implementation is not
-authorized by this record; no application code has changed for this proposal.
+Status: **Implemented** for Netgen-meshed CAD shells in the PrePoMax-X build (30 November 2026, D071).
+Recorded 2026-10-14. Source: maintainer suggestion; on 30 November the maintainer asked for it: coinciding
+surface edges of separate parts, and edges lying on another part's face (T-junctions), mesh with shared nodes,
+without a compound part.
+
+## Implementation (30 November 2026)
+
+PrePoMax-X only (`X/Features/ConnectedMeshing`, hook `Controller.MeshPartsTogether`, a `partial void` that the
+parity build compiles away). At mesh time touching CAD shell parts are imprinted on one another with the original
+`BREP_COMPOUND` (OCC general fuse), meshed once by Netgen, and the joint mesh is split back face by face into one
+mesh part per geometry part (the face goes to the part whose tessellation its elements lie on); the parts share
+the nodes of the joints. Parts touch where a model edge of one lies on the faces of the other within 0.5 % of the
+smaller part's size. Touching parts that already have a mesh are meshed again with the selection. Conditions,
+otherwise the parts are meshed one by one as in PrePoMax and the output says why: Netgen is the part's mesher (no
+transfinite, structured quad, QuadWild, Gmsh or Mmg mesher, no thickened shell); none of the parts has its own
+meshing parameters (the group takes the defaults of the parts together, as a compound) or all have equal ones;
+local mesh sizes of every part are kept. `PREPOMAXX_CONNECTED_MESHING=0` switches it off.
+
+Verified: `X/Features/ConnectedMeshing/Checks/run.py` on the local macOS app: two plates sharing an edge and a
+web standing across both (second order): the plates share 17 nodes on the edge, the web 25 with each plate, no
+coincident duplicates; with the switch off nothing is shared. Not done: a solver comparison (acceptance case 6),
+remeshing/undo/PMX round trip (case 5), different sizes per part (case 2 is refused, not graded), solids.
+Limits: CAD shells default to the Gmsh shell mesher in 3.0.2, so a part needs a Netgen mesh item to be
+connected; PrePoMax itself regenerating the history meshes the parts separately; the mesh parts of a group go to
+the tree group of its first part.
 
 ## Maintainer input and problem
 

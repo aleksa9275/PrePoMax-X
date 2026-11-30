@@ -239,7 +239,7 @@ def main():
     publish = ['-c', 'Release', '-r', 'osx-arm64', '--self-contained', 'true', '-v:q', '-p:DebugType=none',
                f'-p:RuntimeFrameworkVersion={DOTNET_RUNTIME}',
                f'-p:PathMap={ROOT}=/PrePoMax-X', f'-p:VtkNativeRuntime={a.vtk_native.resolve()}']
-    run('dotnet', 'publish', ROOT / 'X/App/PrePoMax/PrePoMax.csproj', '-o', app, *publish)
+    run('dotnet', 'publish', ROOT / 'X/App/PrePoMaxX/PrePoMaxX.csproj', '-o', app, *publish)
     run('dotnet', 'publish', ROOT / 'X/App/Configure/Configure.csproj', '-o', app, *publish)
     check_runtime(app, 'osx-arm64')
     for item in a.vtk_native.resolve().iterdir():

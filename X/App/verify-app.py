@@ -85,7 +85,7 @@ def main():
         run('form-extractor-build', [*build, ROOT / 'X/UI/FormSourceGen/FormSourceGen.csproj', '-o', folder / 'extractor'])
         run('original-form-classes', [sys.executable, ROOT / 'X/UI/generate-original-forms.py', '--check',
                                       '--extractor', folder / 'extractor/FormSourceGen.dll'])
-        run('build', [*build, ROOT / 'X/App/PrePoMax/PrePoMax.csproj'])
+        run('build', [*build, ROOT / 'X/App/PrePoMaxX/PrePoMaxX.csproj'])
         if a.launcher:
             launcher = a.launcher.resolve()
             fixtures = folder / 'fixtures'
