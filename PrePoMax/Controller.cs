@@ -23100,6 +23100,19 @@ namespace PrePoMax
         }
         public void AddSelectionNode(SelectionNode node, bool highlight, bool callSelectionChanged)
         {
+            // Each part added resolves the whole selection again: its parts are found by their ids from an index
+            FeMesh.BeginPartIdLookup();
+            try
+            {
+                AddSelectionNodeSplit(node, highlight, callSelectionChanged);
+            }
+            finally
+            {
+                FeMesh.EndPartIdLookup();
+            }
+        }
+        private void AddSelectionNodeSplit(SelectionNode node, bool highlight, bool callSelectionChanged)
+        {
             SelectionNodeMouse singlePartSelection;
             double[] partOffset;
             //
@@ -23346,6 +23359,8 @@ namespace PrePoMax
         {
             FeMesh mesh = null;
             string[] partsToShow = null;
+            // Each pick finds its parts by their ids from an index
+            FeMesh.BeginPartIdLookup();
             //
             try
             {
@@ -23406,6 +23421,7 @@ namespace PrePoMax
                     mesh.SetPartVisibilities(partsToShow, false);
                     _form.HideActors(partsToShow, false);
                 }
+                FeMesh.EndPartIdLookup();
             }
         }
         private int[] GetIdsFromSelectionNode(SelectionNode selectionNode, ref HashSet<int> selectedIds)
@@ -30671,6 +30687,10 @@ namespace PrePoMax
             HashSet<int> edgeCellIds = new HashSet<int>();
             HashSet<int> nodeIds = new HashSet<int>();
             List<int[]> edgeCells = new List<int[]>();
+            // Every highlight added adjusts the camera, which measures every actor: the camera is adjusted once
+            _form.SuspendCameraAdjustment();
+            try
+            {
             foreach (var part in parts)
             {
                 if (allPartNames.Contains(part.Name) && (!onlyVisible || part.Visible) &&
@@ -30719,6 +30739,11 @@ namespace PrePoMax
                     // colour, with their vertices, which keep their size on the screen however small the feature is
                     DrawSmallFeatures(part, color, layer);
                 }
+            }
+            }
+            finally
+            {
+                _form.ResumeCameraAdjustment();
             }
         }
         /// <summary>
@@ -30780,32 +30805,51 @@ namespace PrePoMax
         public int HighlightModelParts(string[] partNames, bool onlyVisible, bool countOnly)
         {
             MeshPart[] parts = GetModelParts();
+            HashSet<string> partNameSet = new HashSet<string>(partNames);
             //
             int count = 0;
-            foreach (var part in parts)
+            // Every highlight added adjusts the camera, which measures every actor: the camera is adjusted once
+            if (!countOnly) _form.SuspendCameraAdjustment();
+            try
             {
-                if (!(onlyVisible && !part.Visible))
+                foreach (var part in parts)
                 {
-                    if (partNames.Contains(part.Name) && _form.ContainsActor(part.Name))
+                    if (!(onlyVisible && !part.Visible))
                     {
-                        if (!countOnly) _form.HighlightActor(part.Name);
-                        count++;
+                        if (partNameSet.Contains(part.Name) && _form.ContainsActor(part.Name))
+                        {
+                            if (!countOnly) _form.HighlightActor(part.Name);
+                            count++;
+                        }
                     }
                 }
+            }
+            finally
+            {
+                if (!countOnly) _form.ResumeCameraAdjustment();
             }
             return count;
         }
         public void HighlightResultParts(string[] partNames)
         {
             BasePart[] parts = GetResultParts();
+            HashSet<string> partNameSet = new HashSet<string>(partNames);
             //
-            foreach (var part in parts)
+            _form.SuspendCameraAdjustment();
+            try
             {
-                //if (part.Visible && partsNames.Contains(part.Name))
-                if (partNames.Contains(part.Name))
+                foreach (var part in parts)
                 {
-                    if (_form.ContainsActor(part.Name)) _form.HighlightActor(part.Name);
+                    //if (part.Visible && partsNames.Contains(part.Name))
+                    if (partNameSet.Contains(part.Name))
+                    {
+                        if (_form.ContainsActor(part.Name)) _form.HighlightActor(part.Name);
+                    }
                 }
+            }
+            finally
+            {
+                _form.ResumeCameraAdjustment();
             }
         }
         //
@@ -32162,6 +32206,21 @@ namespace PrePoMax
         }
         //
         public void HighlightSelection(bool clear = true, bool backFaceCulling = true, bool useSecondaryHighlightColor = false)
+        {
+            // The parts of the picks are found by their ids from an index, the highlights adjust the camera once
+            FeMesh.BeginPartIdLookup();
+            _form.SuspendCameraAdjustment();
+            try
+            {
+                HighlightSelectionIds(clear, backFaceCulling, useSecondaryHighlightColor);
+            }
+            finally
+            {
+                _form.ResumeCameraAdjustment();
+                FeMesh.EndPartIdLookup();
+            }
+        }
+        private void HighlightSelectionIds(bool clear, bool backFaceCulling, bool useSecondaryHighlightColor)
         {
             if (clear) Clear3DSelection();
             //

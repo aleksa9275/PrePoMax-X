@@ -49,6 +49,11 @@ namespace CaeMesh
         [NonSerialized] private Dictionary<int, HashSet<int>> _nodeIdElementIds;    // Deep copy
         [NonSerialized] private DisassemblyExplodedViewCache _disassemblyExplodedViewCache;
         [NonSerialized] private MeshVisibilityCache _visibilityCache;
+        [NonSerialized] private PartIdLookup _partIdLookup;                         // Not copied
+        // A scope of part id look-ups (BeginPartIdLookup) of the thread, numbered over all threads
+        [ThreadStatic] private static int _partIdLookupDepth;
+        [ThreadStatic] private static int _partIdLookupScope;
+        private static int _partIdLookupScopes;
         //
         [PmxKey(0)] private MeshRepresentation _meshRepresentation;                             //ISerializable
         [PmxKey(1)] private CaeGlobals.OrderedDictionary<string, MeshSetupItem> _meshSetupItems;           //ISerializable
@@ -4713,8 +4718,78 @@ namespace CaeMesh
         {
             foreach (var partName in partNames) _parts[partName].Visible = visible;
         }
+        /// <summary>
+        /// Opens a scope of the thread in which a part is found by its id without searching all the parts: a selection
+        /// resolves every pick of it again for each part it adds, and each pick searched all the parts by their ids.
+        /// Within the scope the parts are indexed once per mesh; the index is used only while the mesh holds as many
+        /// parts and each part found still has its name and id, else the parts are searched as before. Scopes nest.
+        /// </summary>
+        public static void BeginPartIdLookup()
+        {
+            if (_partIdLookupDepth++ == 0) _partIdLookupScope = System.Threading.Interlocked.Increment(ref _partIdLookupScopes);
+        }
+        public static void EndPartIdLookup()
+        {
+            if (_partIdLookupDepth > 0 && --_partIdLookupDepth == 0) _partIdLookupScope = 0;
+        }
+        private sealed class PartIdLookup
+        {
+            public readonly int Scope;
+            public readonly int Count;
+            public readonly string[] Names;
+            public readonly BasePart[] Parts;
+            public readonly Dictionary<int, List<int>> IndicesById = new Dictionary<int, List<int>>();
+            //
+            public PartIdLookup(CaeGlobals.OrderedDictionary<string, BasePart> parts, int scope)
+            {
+                Scope = scope;
+                Count = parts.Count;
+                Names = new string[Count];
+                Parts = new BasePart[Count];
+                List<int> indices;
+                int index = 0;
+                foreach (var entry in parts)
+                {
+                    Names[index] = entry.Key;
+                    Parts[index] = entry.Value;
+                    if (!IndicesById.TryGetValue(entry.Value.PartId, out indices))
+                    {
+                        indices = new List<int>(1);
+                        IndicesById.Add(entry.Value.PartId, indices);
+                    }
+                    indices.Add(index);
+                    index++;
+                }
+            }
+        }
+        private PartIdLookup GetPartIdLookup()
+        {
+            if (_partIdLookupDepth == 0 || _parts == null) return null;
+            PartIdLookup lookup = _partIdLookup;
+            if (lookup == null || lookup.Scope != _partIdLookupScope || lookup.Count != _parts.Count)
+            {
+                lookup = new PartIdLookup(_parts, _partIdLookupScope);
+                _partIdLookup = lookup;
+            }
+            return lookup;
+        }
+        private bool IsPartIdLookupCurrent(PartIdLookup lookup, int index, int id)
+        {
+            BasePart part;
+            if (lookup.Parts[index].PartId == id && _parts.TryGetValue(lookup.Names[index], out part) &&
+                ReferenceEquals(part, lookup.Parts[index])) return true;
+            _partIdLookup = null;
+            return false;
+        }
         public BasePart GetPartFromId(int id)
         {
+            PartIdLookup lookup = GetPartIdLookup();
+            if (lookup != null)
+            {
+                List<int> indices;
+                if (!lookup.IndicesById.TryGetValue(id, out indices)) return null;
+                if (IsPartIdLookupCurrent(lookup, indices[0], id)) return lookup.Parts[indices[0]];
+            }
             // Find the part
             BasePart part = null;
             foreach (var entry in _parts)
@@ -4743,6 +4818,31 @@ namespace CaeMesh
             if (ids == null) return null;
             //
             HashSet<int> idsHash = new HashSet<int>(ids);
+            PartIdLookup lookup = GetPartIdLookup();
+            if (lookup != null)
+            {
+                // The names in the order of the parts, each once
+                List<int> found = new List<int>();
+                List<int> indices;
+                bool current = true;
+                foreach (var id in idsHash)
+                {
+                    if (!lookup.IndicesById.TryGetValue(id, out indices)) continue;
+                    foreach (var index in indices)
+                    {
+                        if (!IsPartIdLookupCurrent(lookup, index, id)) { current = false; break; }
+                        found.Add(index);
+                    }
+                    if (!current) break;
+                }
+                if (current)
+                {
+                    found.Sort();
+                    string[] names = new string[found.Count];
+                    for (int i = 0; i < names.Length; i++) names[i] = lookup.Names[found[i]];
+                    return names;
+                }
+            }
             List<string> partNames = new List<string>();
             foreach (var entry in _parts)
             {
