@@ -2,7 +2,7 @@
 
 This branch holds a **binary preview** of PrePoMax-X for macOS on Apple Silicon (ARM64). It contains no source
 code. The source is the [`research/native-feasibility`](https://github.com/aleksa9275/PrePoMax-X/tree/research/native-feasibility)
-branch of this repository at commit `71317ab3` (full: see `bundle.json` inside the app).
+branch of this repository at commit `e534352b` (full: see `bundle.json` inside the app).
 
 PrePoMax-X ports [PrePoMax](https://github.com/PrePoMax/PrePoMax), the open-source pre- and post-processor for the
 CalculiX finite element solver, to macOS, Linux and Windows. This is **not** a rewrite: the original PrePoMax code
@@ -31,6 +31,24 @@ Use PrePoMax-mac to compare with PrePoMax on Windows, PrePoMax-X for the feature
 
 A Linux preview of the same app (x86-64 and ARM64, built from source with one command) is on the branch
 [`release/linux-preview`](https://github.com/aleksa9275/PrePoMax-X/tree/release/linux-preview).
+
+### Changes in preview 11 (source `e534352b`, 30 November)
+
+- **Connected meshing of large models (PrePoMax-X):**
+  - each part keeps its own default element size; before, a connected group was meshed at the size of its smallest
+    part, so a ship's hull was meshed as finely as its smallest bracket (millions of nodes, never finishing);
+  - parts that lie wholly on other parts (a file imported twice) are reported and meshed on their own instead of
+    making the whole group fall back to meshing one by one.
+
+  The maintainer's 2909-part pontoon now meshes, connected, in about 5 minutes; preview 10 needed over 30 minutes and
+  then meshed the parts unconnected.
+- **Large CAD parts are no longer cut.** Every CAD part keeps its geometry compressed; reading it back stopped after
+  about 240 KB on the .NET this port runs on, so a large part was meshed empty or wrong. It is now read whole.
+- **Meshing thousands of parts is much faster.** Finding each part's mesh settings searched all parts again for
+  every part; on a 2909-part pontoon the meshing spent minutes before any mesher ran. Results are unchanged.
+- **A progress bar for long work.** Meshing part by part and importing large CAD files now show how far they are
+  (percentage in the status bar) instead of only a moving bar.
+- OpenFOAM results list their fields in the same order as on Windows.
 
 ### Changes in preview 10 (source `71317ab3`, 30 November)
 
@@ -158,7 +176,7 @@ required.
 
 ### What has been checked
 
-> **Preview 10** (on .NET 11) was checked with the repository's check areas (domain, controller, app, core, analysis,
+> **Preview 11** (on .NET 11) was checked with the repository's check areas (domain, controller, app, core, analysis,
 > execution, results), the connected-meshing checks and the selection and import benchmark, and the window, script and older-project checks
 > below were repeated on it, all on the bundle unpacked in the sandbox described below. The solver and meshers are
 > byte-identical to preview 8, so the solver comparison below was not repeated.
