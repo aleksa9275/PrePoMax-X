@@ -13,6 +13,22 @@ and the 3D view runs on upstream's VTK 9.7 native port.
 > **Status: preview for testing.** It is not a release of PrePoMax and not endorsed by the PrePoMax authors. It is
 > signed ad hoc and not notarized by Apple. It has been used on one Mac for real projects; expect rough edges.
 
+## Two builds: PrePoMax-mac and PrePoMax-X
+
+The same port is published as two apps. Both can be installed side by side; each keeps its own settings.
+
+| | **PrePoMax-mac** (parity build) | **PrePoMax-X** |
+|---|---|---|
+| What it is | the original PrePoMax 3.0.2 code, ported to macOS; meant to behave exactly as PrePoMax on Windows | the same app plus the features of PrePoMax-X |
+| Release branch | [`release/prepomax-mac-preview`](https://github.com/aleksa9275/PrePoMax-X/tree/release/prepomax-mac-preview) | [`release/macos-arm64-preview`](https://github.com/aleksa9275/PrePoMax-X/tree/release/macos-arm64-preview) |
+| App and data folder | `PrePoMax-mac.app`, `~/Library/Application Support/PrePoMax-mac` | `PrePoMax-X.app`, `~/Library/Application Support/PrePoMax-X` |
+| Features beyond PrePoMax | none | **Connected meshing:** touching CAD shell parts (shared edges, T-junctions) are meshed with shared nodes, without a compound part |
+| Projects | PrePoMax 3.0.2 format | the same format, no extra data: PrePoMax-mac and PrePoMax open them; they mesh the parts separately when they regenerate the history |
+| Fixes of the port | yes | the same |
+
+Fixes of the port (for example the faster selection of many parts below) are in both builds and do not change results.
+Use PrePoMax-mac to compare with PrePoMax on Windows, PrePoMax-X for the features.
+
 A Linux preview of the same app (x86-64 and ARM64, built from source with one command) is on the branch
 [`release/linux-preview`](https://github.com/aleksa9275/PrePoMax-X/tree/release/linux-preview).
 
