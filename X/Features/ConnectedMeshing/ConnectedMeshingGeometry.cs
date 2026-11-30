@@ -128,6 +128,127 @@ namespace PrePoMaxX.Features
             mesh.DetectFaceTypes(false);
             mesh.DetectEdgeTypes(false);
         }
+        /// <summary>
+        /// Gives the local mesh sizes of the group's parts to the imprinted part, as Gmsh reads them: element counts of
+        /// edges and sizes at vertices. A selected face or part stands for its edges, as in Controller.GetMeshItemSizes.
+        /// An edge the imprinting cut into pieces passes an element size on to every piece and a number of elements
+        /// shared by length, at least one each; an edge the imprinting made (along a joint) gets nothing, as it had
+        /// nothing. Returns the items for the imprinted part, each of one size.
+        /// </summary>
+        public static List<LocalMeshSize> MapLocalMeshSizes(FeMesh geometry, IEnumerable<LocalMeshSize> sizes,
+                                                            IList<GeometryPart> parts, BasePart joint)
+        {
+            Dictionary<int, BasePart> partsById = parts.ToDictionary(part => part.PartId, part => (BasePart)part);
+            VisualizationData jointVis = joint.Visualization;
+            double tolerance = TouchTolerance * parts.Min(part => new Triangles(geometry, part).Box.GetDiagonal());
+            double[][][] jointEdges = Enumerable.Range(0, jointVis.EdgeCount)
+                                                .Select(e => EdgePolyline(geometry, jointVis, e)).ToArray();
+            List<LocalMeshSize> mapped = new List<LocalMeshSize>();
+            foreach (LocalMeshSize size in sizes)
+            {
+                // The vertices and the edges of the group's parts the item selects
+                List<Tuple<BasePart, int>> vertices = new List<Tuple<BasePart, int>>();
+                List<Tuple<BasePart, int>> edges = new List<Tuple<BasePart, int>>();
+                foreach (int geometryId in size.CreationIds ?? new int[0])
+                {
+                    int[] itemTypePart = FeMesh.GetItemTypePartIdsFromGeometryId(geometryId);
+                    if (!partsById.TryGetValue(itemTypePart[2], out BasePart part)) continue;
+                    VisualizationData vis = part.Visualization;
+                    GeometryType type = (GeometryType)itemTypePart[1];
+                    if (type == GeometryType.Vertex) vertices.Add(Tuple.Create(part, itemTypePart[0]));
+                    else if (type.IsEdge()) edges.Add(Tuple.Create(part, itemTypePart[0]));
+                    else if (type.IsSurface())
+                        edges.AddRange(vis.FaceEdgeIds[itemTypePart[0]].Select(e => Tuple.Create(part, e)));
+                    else if (type == GeometryType.Part)
+                        edges.AddRange(vis.FaceEdgeIds.SelectMany(ids => ids).Distinct().Select(e => Tuple.Create(part, e)));
+                }
+                // An element size is kept at the vertices; a number of elements, like the original, sets none there
+                List<int> ids = new List<int>();
+                if (size.Type == LocalMeshSizeTypeEnum.ElementSize)
+                {
+                    foreach (var vertex in vertices)
+                    {
+                        double[] p = geometry.Nodes[vertex.Item1.Visualization.VertexNodeIds[vertex.Item2]].Coor;
+                        for (int v = 0; v < jointVis.VertexNodeIds.Length; v++)
+                        {
+                            double[] q = geometry.Nodes[jointVis.VertexNodeIds[v]].Coor;
+                            if (Length(Sub(p, q)) < tolerance)
+                                ids.Add(FeMesh.GetGeometryId(v, (int)GeometryType.Vertex, joint.PartId));
+                        }
+                    }
+                }
+                // Pieces of every edge: by element size all in one item, by number of elements one item per count
+                Dictionary<int, List<int>> idsByCount = new Dictionary<int, List<int>>();
+                foreach (var edge in edges.Distinct())
+                {
+                    VisualizationData vis = edge.Item1.Visualization;
+                    double[][][] segments = EdgeSegments(geometry, vis, edge.Item2);
+                    int[] pieces = Enumerable.Range(0, jointEdges.Length)
+                                             .Where(e => jointEdges[e].All(p => SegmentsDistance(p, segments) < tolerance))
+                                             .ToArray();
+                    foreach (int piece in pieces)
+                    {
+                        int id = FeMesh.GetGeometryId(piece, (int)GeometryType.Edge, joint.PartId);
+                        if (size.Type == LocalMeshSizeTypeEnum.ElementSize) ids.Add(id);
+                        else
+                        {
+                            int count = pieces.Length == 1 ? size.NumOfElements :
+                                        Math.Max(1, (int)Math.Round(size.NumOfElements * jointVis.EdgeLengths[piece] /
+                                                                    vis.EdgeLengths[edge.Item2],
+                                                                    MidpointRounding.AwayFromZero));
+                            if (!idsByCount.TryGetValue(count, out List<int> list)) idsByCount[count] = list = new List<int>();
+                            list.Add(id);
+                        }
+                    }
+                }
+                if (ids.Count > 0) mapped.Add(Copy(size, size.Name, ids, size.NumOfElements));
+                foreach (var entry in idsByCount)
+                    mapped.Add(Copy(size, size.Name + "_" + entry.Key, entry.Value, entry.Key));
+            }
+            return mapped;
+        }
+        static LocalMeshSize Copy(LocalMeshSize size, string name, List<int> ids, int numOfElements)
+        {
+            LocalMeshSize copy = size.DeepCopy();
+            copy.Name = name;
+            copy.CreationIds = ids.Distinct().ToArray();
+            copy.NumOfElements = numOfElements;
+            return copy;
+        }
+        static double[][] EdgePolyline(FeMesh geometry, VisualizationData vis, int edgeId)
+        {
+            return vis.EdgeCellIdsByEdge[edgeId].SelectMany(cell => vis.EdgeCells[cell]).Distinct()
+                      .Select(nodeId => geometry.Nodes[nodeId].Coor).ToArray();
+        }
+        /// <summary>The segments of an edge's cells (a parabolic cell 0--2--1 gives two).</summary>
+        static double[][][] EdgeSegments(FeMesh geometry, VisualizationData vis, int edgeId)
+        {
+            List<double[][]> segments = new List<double[][]>();
+            foreach (int cell in vis.EdgeCellIdsByEdge[edgeId])
+            {
+                int[] n = vis.EdgeCells[cell];
+                if (n.Length == 3)
+                {
+                    segments.Add(new[] { geometry.Nodes[n[0]].Coor, geometry.Nodes[n[2]].Coor });
+                    segments.Add(new[] { geometry.Nodes[n[2]].Coor, geometry.Nodes[n[1]].Coor });
+                }
+                else segments.Add(new[] { geometry.Nodes[n[0]].Coor, geometry.Nodes[n[n.Length - 1]].Coor });
+            }
+            return segments.ToArray();
+        }
+        /// <summary>The distance from p to the nearest of the segments.</summary>
+        static double SegmentsDistance(double[] p, double[][][] segments)
+        {
+            double best = double.PositiveInfinity;
+            foreach (double[][] segment in segments)
+            {
+                double[] a = segment[0], d = Sub(segment[1], a);
+                double dd = Dot(d, d);
+                double t = dd == 0 ? 0 : Math.Max(0, Math.Min(1, Dot(Sub(p, a), d) / dd));
+                best = Math.Min(best, Length(Sub(p, new[] { a[0] + d[0] * t, a[1] + d[1] * t, a[2] + d[2] * t })));
+            }
+            return best;
+        }
         static double[] Centroid(FeMesh mesh, FeElement element)
         {
             int corners = element.NodeIds.Length == 6 ? 3 : element.NodeIds.Length == 8 ? 4 : element.NodeIds.Length;

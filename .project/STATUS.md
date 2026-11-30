@@ -10,7 +10,7 @@ _Replace this file as work progresses; history is in git and `.project/history/`
   feature: touching CAD shell parts (shared edges, T-junctions) meshed by Netgen or Gmsh (the default) get shared
   nodes without a compound part ([F001](features/F001-automatic-shell-connectivity.md)); `X/Features/ConnectedMeshing/Checks/run.py`
   passes on the local macOS app; check.py domain, controller, app pass. Not yet: parity package names, a UI
-  switch, local sizes on Gmsh groups, solver comparison. Linux still waits for the Forgejo CI.
+  switch, solver comparison, remesh/undo/PMX round trip. Linux still waits for the Forgejo CI.
 
 - **M3-3: upstream `58b6a6a1`, macOS first** (in progress). Upstream rewrote its history after 3.0.2 (same files,
   new IDs: `6703b1cb` = `72a4cb06`); `2a5ca73a` records that (no file changes), `055b6b76` merges the 16 new commits

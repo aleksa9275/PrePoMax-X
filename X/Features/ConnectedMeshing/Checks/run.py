@@ -6,7 +6,9 @@
 1. Make_Connected_Shells.py writes connected_shells.brep;
 2. Test_Connected_Meshing.py meshes it with Netgen and with the default Gmsh shell mesh and expects shared nodes;
 3. the same with PREPOMAXX_CONNECTED_MESHING=0 expects none (the behaviour of PrePoMax), and the connected mesh
-   must not be coarser than that one.
+   must not be coarser than that one;
+4. both with a local mesh size (a number of elements, then an element size) on an edge the imprinting cuts in two,
+   which must keep its number of elements.
 """
 import argparse
 import re
@@ -25,7 +27,8 @@ def run(app, work, script, model=None, **env):
     result = subprocess.run(command, cwd=work, env=environment, capture_output=True, text=True, timeout=900)
     output = result.stdout + result.stderr
     (work / (script + ''.join('.' + k + v for k, v in env.items()) + '.log')).write_text(output)
-    lines = [line for line in output.splitlines() if 'TEST' in line or 'shared nodes' in line or 'Connected meshing' in line]
+    lines = [line for line in output.splitlines() if 'TEST' in line or 'shared nodes' in line or
+             'Connected meshing' in line or "Plate_A's edge" in line or 'Local mesh size' in line]
     print(f'{script} {env or ""}: exit {result.returncode}')
     for line in lines:
         print('   ', line)
@@ -50,6 +53,12 @@ def main():
         finer = together >= 0.9 * alone
         print(f'    {mesher}: {together} elements together, {alone} alone' + ('' if finer else ' - COARSER'))
         ok = ok and connected and separate and finer
+        # A local mesh size on an edge the imprinting cuts in two keeps its number of elements
+        for local in ('count', 'size'):
+            for connect, expected in (('1', '1'), ('0', '0')):
+                ok = run(app, work, 'Test_Connected_Meshing.py', model, CONNECTED_MESHER=mesher,
+                         CONNECTED_LOCAL_SIZE=local, PREPOMAXX_CONNECTED_MESHING=connect,
+                         CONNECTED_EXPECTED=expected)[0] and ok
     print('PASSED' if ok else 'FAILED')
     return 0 if ok else 1
 

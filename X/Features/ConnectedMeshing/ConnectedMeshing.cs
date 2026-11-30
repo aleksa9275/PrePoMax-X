@@ -11,8 +11,8 @@
 // - Gmsh, the parts' Gmsh shell item or no mesher item at all (PrePoMax's default for CAD shells: a Gmsh shell mesh,
 //   structured where a face allows it): the imprinted shape is imported for the meshing as a geometry part of its
 //   own, meshed by the original Gmsh route - the default mesher is chosen for it as for any part - and removed again.
-//   The parts' mesh items and the group's meshing parameters are given to it for the meshing. Local mesh sizes are not carried over to it, so parts with
-//   local mesh sizes are meshed one by one.
+//   The parts' mesh items and the group's meshing parameters are given to it for the meshing, and their local mesh
+//   sizes are moved onto its edges and vertices (ConnectedMeshing.MapLocalMeshSizes).
 // A group goes together only where the result cannot change what the user set: one mesher for all of its parts, and
 // one set of meshing parameters (none of the parts has its own - the group takes the finest of their defaults, so no
 // part is meshed coarser than alone - or all have equal ones). Anything else is meshed part by part, as in PrePoMax, and the output
@@ -171,10 +171,6 @@ namespace PrePoMax
                 if (group.Any(name => !GetUserMesherSetupItems(name).Select(item => item.Name).OrderBy(n => n)
                                                                     .SequenceEqual(itemNames)))
                     return "they have different Gmsh mesh items (give them one item, or none).";
-                string[] sized = GetPartsWithLocalMeshSizes(group);
-                if (sized.Length > 0)
-                    return "local mesh sizes of " + string.Join(", ", sized) + " are not carried over to a Gmsh mesh " +
-                           "made together.";
             }
             var noItems = new CaeGlobals.OrderedDictionary<string, MeshSetupItem>("Connected meshing");
             MeshingParameters[] own = group.Select(name => GetPartMeshingParameters(name)).ToArray();
@@ -193,19 +189,14 @@ namespace PrePoMax
             }
             return null;
         }
-        private string[] GetPartsWithLocalMeshSizes(string[] group)
+        /// <summary>The active local mesh sizes that select something of the group's parts.</summary>
+        private LocalMeshSize[] GetLocalMeshSizesOfGroup(string[] group)
         {
-            Dictionary<int, string> namesById = group.ToDictionary(name => _model.Geometry.Parts[name].PartId);
-            HashSet<string> sized = new HashSet<string>();
-            foreach (var item in _model.Geometry.MeshSetupItems.Values.OfType<LocalMeshSize>())
-            {
-                if (!item.Active || !item.Valid || item.CreationIds == null) continue;
-                foreach (int partId in FeMesh.GetPartIdsFromGeometryIds(item.CreationIds))
-                {
-                    if (namesById.TryGetValue(partId, out string name)) sized.Add(name);
-                }
-            }
-            return group.Where(sized.Contains).ToArray();
+            HashSet<int> partIds = new HashSet<int>(group.Select(name => _model.Geometry.Parts[name].PartId));
+            return _model.Geometry.MeshSetupItems.Values.OfType<LocalMeshSize>()
+                         .Where(item => item.Active && item.Valid && item.CreationIds != null &&
+                                        FeMesh.GetPartIdsFromGeometryIds(item.CreationIds).Any(partIds.Contains))
+                         .ToArray();
         }
         /// <summary>Imprints the parts on one another into one brep file, which is returned.</summary>
         private string ImprintConnectedGroup(GeometryPart[] parts, string directory, out BoundingBox box)
@@ -307,6 +298,26 @@ namespace PrePoMax
                     copy.CreationIds = new int[] { joint.PartId };
                     _model.Geometry.MeshSetupItems.Add(copy.Name, copy);
                     addedItemNames.Add(copy.Name);
+                }
+                // The local mesh sizes of the parts, moved onto the edges and vertices of the imprinted shape
+                List<LocalMeshSize> sizes;
+                SuppressExplodedView(group);
+                try
+                {
+                    sizes = ConnectedMeshing.MapLocalMeshSizes(_model.Geometry, GetLocalMeshSizesOfGroup(group), parts,
+                                                               joint);
+                }
+                finally
+                {
+                    ResumeExplodedViews(false);
+                }
+                foreach (LocalMeshSize size in sizes)
+                {
+                    _form.WriteDataToOutput("Local mesh size " + size.Name + ": " + size.CreationIds.Length +
+                                            " edges and vertices of the imprinted parts.");
+                    size.Name = _model.Geometry.MeshSetupItems.Keys.ToArray().GetNextNumberedKey("X_Connected");
+                    _model.Geometry.MeshSetupItems.Add(size.Name, size);
+                    addedItemNames.Add(size.Name);
                 }
                 GeneratedMeshData generatedMesh = GenerateMesh(joint, directory);
                 if (generatedMesh == null) throw new CaeException("Gmsh could not mesh the imprinted parts");

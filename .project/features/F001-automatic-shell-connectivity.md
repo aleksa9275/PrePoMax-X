@@ -18,8 +18,10 @@ the smaller part's size. Touching parts that already have a mesh are meshed agai
   mesh sizes of all its parts.
 - Gmsh (the parts' Gmsh shell item, or no mesher item: PrePoMax's default for CAD shells): the imprinted shape is
   imported as a temporary geometry part, given the parts' mesh items and the group's parameters, meshed by the
-  original route (its own default mesher: Gmsh shell, structured where a face allows) and removed again. Parts with
-  local mesh sizes are not connected here (the sizes are not carried over).
+  original route (its own default mesher: Gmsh shell, structured where a face allows) and removed again. Local
+  mesh sizes are moved onto it as Gmsh reads them (edge element counts, vertex sizes; a selected face or part stands
+  for its edges): an edge the imprinting cut keeps an element size on every piece and shares a number of elements by
+  length; edges the imprinting made get nothing, as they had nothing.
 
 Conditions, otherwise the parts are meshed one by one as in PrePoMax and the output says why: one mesher for the
 group (no QuadWild, Mmg or thickened shell); one set of meshing parameters: none of the parts has its own (the group
@@ -29,7 +31,9 @@ takes the finest of their defaults, so no part is coarser than meshed alone) or 
 Verified: `X/Features/ConnectedMeshing/Checks/run.py` on the local macOS app: two plates sharing an edge and a web
 standing across both, by a Netgen item (second order) and by the default Gmsh shell mesh: shared nodes on the edge
 and along the web's foot, no coincident duplicates, no temporary part left, and not coarser than the parts meshed
-alone (Netgen 1035 against 892 elements, Gmsh 598 against 404); with the switch off nothing is shared. Not done: a
+alone (Netgen 1035 against 892 elements, Gmsh 598 against 404); with the switch off nothing is shared. A local size of
+12 elements (or element size 50/12) on plate A's edge x = 100, which the web's foot cuts in two: 12 elements on it
+meshed together, as alone (Gmsh 6 + 6; Netgen by element size aims at the size and gave 11 alone, 12 together). Not done: a
 solver comparison (acceptance case 6), remeshing/undo/PMX round trip (case 5), different sizes per part (case 2 is
 refused, not graded), solids. Limits: PrePoMax itself regenerating the history meshes the parts separately; the mesh
 parts of a group go to the tree group of its first part.
