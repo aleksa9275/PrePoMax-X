@@ -5,7 +5,7 @@
 #  - Plate_A and Plate_B, side by side in z = 0, sharing the edge x = 100;
 #  - Web, standing on both plates along y = 25 (a T-junction: its edge lies inside the plate faces and crosses
 #    their shared edge).
-#Meshed with Netgen, PrePoMax-X gives each part its own mesh part, and the parts share their nodes along the
+#Meshed with Netgen (CONNECTED_MESHER=netgen) or by PrePoMax's default Gmsh shell mesh (CONNECTED_MESHER=gmsh), PrePoMax-X gives each part its own mesh part, and the parts share their nodes along the
 #shared edge and along the web's foot; the plates gain nodes along the foot line. With
 #PREPOMAXX_CONNECTED_MESHING=0 (or in PrePoMax-mac/-linux) every part is meshed on its own and nothing is shared.
 #
@@ -17,6 +17,8 @@
 import os
 
 EXPECT_CONNECTED = os.environ.get("CONNECTED_EXPECTED", "1") == "1"
+# netgen: one Netgen mesh item for all parts; gmsh: no mesh item, so the parts take PrePoMax's default (Gmsh)
+MESHER = os.environ.get("CONNECTED_MESHER", "netgen")
 
 
 def check(condition, message):
@@ -29,8 +31,9 @@ check(len(parts) == 3, "three shell parts expected: " + str([p.name for p in par
 check(all(p.part_type == "Shell" for p in parts), "shell parts expected: " + str([p.part_type for p in parts]))
 names = [p.name for p in parts]
 
-all_parts = pmx.create.selection_by_ids('geometry', 'geometry', 'parts', [p.id for p in parts])
-pmx.model.mesh.setup_items.add_netgen_mesh("Connected_Netgen", all_parts)
+if MESHER == "netgen":
+    all_parts = pmx.create.selection_by_ids('geometry', 'geometry', 'parts', [p.id for p in parts])
+    pmx.model.mesh.setup_items.add_netgen_mesh("Connected_Netgen", all_parts)
 report = pmx.model.mesh.generate(names)
 check(all(report[name] == "" for name in names), "meshing reported: " + str(dict(report)))
 
@@ -71,4 +74,6 @@ if EXPECT_CONNECTED:
         seen[key] = n
 else:
     check(not shared_ab and not shared_aw and not shared_bw, "parts meshed one by one must not share nodes")
-print("TEST PASSED", "connected" if EXPECT_CONNECTED else "separate")
+check(len(pmx.model.geometry.parts) == 3, "the meshing left geometry parts behind: " +
+      str([p.name for p in pmx.model.geometry.parts]))
+print("TEST PASSED", MESHER, "connected" if EXPECT_CONNECTED else "separate")

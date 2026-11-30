@@ -4,10 +4,12 @@
     python3 X/Features/ConnectedMeshing/Checks/run.py --app X/Build/artifacts/app-mac/app --work DIR
 
 1. Make_Connected_Shells.py writes connected_shells.brep;
-2. Test_Connected_Meshing.py meshes it and expects shared nodes;
-3. the same with PREPOMAXX_CONNECTED_MESHING=0 expects none (the behaviour of PrePoMax).
+2. Test_Connected_Meshing.py meshes it with Netgen and with the default Gmsh shell mesh and expects shared nodes;
+3. the same with PREPOMAXX_CONNECTED_MESHING=0 expects none (the behaviour of PrePoMax), and the connected mesh
+   must not be coarser than that one.
 """
 import argparse
+import re
 import os
 import subprocess
 import sys
@@ -27,7 +29,8 @@ def run(app, work, script, model=None, **env):
     print(f'{script} {env or ""}: exit {result.returncode}')
     for line in lines:
         print('   ', line)
-    return result.returncode == 0
+    totals = re.findall(r'^Model mesh: (\d+) nodes, (\d+) elements', output, re.M)
+    return result.returncode == 0, int(totals[-1][1]) if totals else 0
 
 
 def main():
@@ -37,11 +40,16 @@ def main():
     a = p.parse_args()
     app, work = a.app.resolve(), a.work.resolve()
     work.mkdir(parents=True, exist_ok=True)
-    ok = run(app, work, 'Make_Connected_Shells.py')
+    ok = run(app, work, 'Make_Connected_Shells.py')[0]
     model = work / 'connected_shells.brep'
-    ok = ok and run(app, work, 'Test_Connected_Meshing.py', model)
-    ok = run(app, work, 'Test_Connected_Meshing.py', model, PREPOMAXX_CONNECTED_MESHING='0',
-             CONNECTED_EXPECTED='0') and ok
+    for mesher in ('netgen', 'gmsh'):
+        connected, together = run(app, work, 'Test_Connected_Meshing.py', model, CONNECTED_MESHER=mesher)
+        separate, alone = run(app, work, 'Test_Connected_Meshing.py', model, CONNECTED_MESHER=mesher,
+                              PREPOMAXX_CONNECTED_MESHING='0', CONNECTED_EXPECTED='0')
+        # Meshed together the parts are not meshed coarser than alone (the plates gain the web's foot line)
+        finer = together >= 0.9 * alone
+        print(f'    {mesher}: {together} elements together, {alone} alone' + ('' if finer else ' - COARSER'))
+        ok = ok and connected and separate and finer
     print('PASSED' if ok else 'FAILED')
     return 0 if ok else 1
 

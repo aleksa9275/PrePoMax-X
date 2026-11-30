@@ -17,5 +17,5 @@ Priority and scheduling remain unset unless the maintainer assigns them.
 
 | ID | Proposal | Status | Initial scope |
 |---|---|---|---|
-| F001 | [Automatic shell-junction connectivity](F001-automatic-shell-connectivity.md) | Implemented (Netgen CAD shells, PrePoMax-X) | Shared edges and T-junctions of separate shell parts mesh with shared nodes, no compound part |
+| F001 | [Automatic shell-junction connectivity](F001-automatic-shell-connectivity.md) | Implemented (CAD shells, Netgen and Gmsh; PrePoMax-X) | Shared edges and T-junctions of separate shell parts mesh with shared nodes, no compound part |
 | F002 | [Apple Accelerate behind the PARDISO option](F002-accelerate-behind-pardiso.md) | Deferred | macOS wishlist: divergent; must be marked in the release and the software |

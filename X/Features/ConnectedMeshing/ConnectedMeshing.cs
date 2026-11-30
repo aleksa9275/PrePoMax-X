@@ -4,14 +4,20 @@
 // with its own section, material and selections; only the nodes along the joints are shared.
 //
 // It is the original compound route, made at mesh time and not kept: BREP_COMPOUND imprints the parts on one
-// another (an OCC general fuse), the imprinted shape is meshed once with Netgen, and the joint mesh is split back
-// into the parts face by face. A part goes with the group only where the result cannot change what the user set:
-// - Netgen is its mesher (no transfinite, structured quad, QuadWild, Gmsh or Mmg mesher; no thickened shell);
-// - the parts use one set of meshing parameters: either none of them has its own (the group then takes the
-//   defaults of the parts together, as a compound would) or all have equal ones. Local mesh sizes of every part
-//   are kept. Anything else is meshed part by part, as in PrePoMax, and the output says why.
-// Touching parts that already have a mesh are meshed again with the selected parts, so a joint is never left half
-// connected. PMX files keep the original types: PrePoMax opens the file with the connected mesh in it.
+// another (an OCC general fuse), the imprinted shape is meshed once, and the joint mesh is split back into the parts
+// face by face. Two meshers:
+// - Netgen, the parts' Netgen mesh item: the imprinted shape is meshed by Netgen with the parameters of the group
+//   and the local mesh sizes of all of its parts.
+// - Gmsh, the parts' Gmsh shell item or no mesher item at all (PrePoMax's default for CAD shells: a Gmsh shell mesh,
+//   structured where a face allows it): the imprinted shape is imported for the meshing as a geometry part of its
+//   own, meshed by the original Gmsh route - the default mesher is chosen for it as for any part - and removed again.
+//   The parts' mesh items and the group's meshing parameters are given to it for the meshing. Local mesh sizes are not carried over to it, so parts with
+//   local mesh sizes are meshed one by one.
+// A group goes together only where the result cannot change what the user set: one mesher for all of its parts, and
+// one set of meshing parameters (none of the parts has its own - the group takes the finest of their defaults, so no
+// part is meshed coarser than alone - or all have equal ones). Anything else is meshed part by part, as in PrePoMax, and the output
+// says why. Touching parts that already have a mesh are meshed again with the selected parts, so a joint is never
+// left half connected. PMX files keep the original types: PrePoMax opens the file with the connected mesh in it.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -26,6 +32,8 @@ namespace PrePoMax
 {
     public partial class Controller
     {
+        private enum ConnectedMesher { None, Netgen, Gmsh }
+
         partial void MeshPartsTogether(ref string[] partNames, string batchDirectory,
                                        List<GeneratedMeshData> generatedMeshes, HashSet<string> generatedMeshPartNames,
                                        List<string> errors)
@@ -49,12 +57,15 @@ namespace PrePoMax
                 string[] group = groups[i];
                 string directory = Path.Combine(batchDirectory, "connected_" + i.ToString("D2"));
                 Directory.CreateDirectory(directory);
+                ConnectedMesher mesher = GetConnectedMesher(group[0]);
                 _form.WriteDataToOutput("");
-                _form.WriteDataToOutput("Connected meshing: " + string.Join(", ", group));
+                _form.WriteDataToOutput("Connected meshing (" + mesher + "): " + string.Join(", ", group));
                 try
                 {
                     _jobRunner.ClearLastJob();
-                    GeneratedMeshData generatedMesh = MeshConnectedGroup(group, directory);
+                    GeneratedMeshData generatedMesh = mesher == ConnectedMesher.Netgen
+                                                    ? MeshConnectedGroupWithNetgen(group, directory)
+                                                    : MeshConnectedGroupWithGmsh(group, directory);
                     string duplicate = generatedMesh.Mesh.Parts.Keys.FirstOrDefault(generatedMeshPartNames.Contains);
                     if (duplicate != null)
                         throw new CaeException("The mesh part '" + duplicate + "' is generated twice.");
@@ -96,7 +107,7 @@ namespace PrePoMax
                 if (!part.IsCADPart || part.PartType != PartType.Shell || compoundPartNames.Contains(part.Name)) continue;
                 bool meshed = _model.Mesh != null && _model.Mesh.Parts.ContainsKey(part.Name);
                 if (!selected.Contains(part.Name) && !meshed) continue;
-                if (!CanMeshConnected(part)) continue;
+                if (GetConnectedMesher(part.Name) == ConnectedMesher.None) continue;
                 candidates.Add(part);
             }
             if (candidates.Count < 2) return new List<string[]>();
@@ -117,7 +128,7 @@ namespace PrePoMax
             {
                 string[] group = members.Select(i => candidates[i].Name).ToArray();
                 if (group.Length < 2 || !group.Any(selected.Contains)) continue;
-                string reason = GetConnectedMeshingParametersProblem(group, out _);
+                string reason = GetConnectedMeshingProblem(group, out _);
                 if (reason != null)
                 {
                     _form.WriteDataToOutput("Connected meshing: " + string.Join(", ", group) + " touch but are meshed " +
@@ -128,56 +139,84 @@ namespace PrePoMax
             }
             return groups;
         }
-        private bool CanMeshConnected(GeometryPart part)
+        /// <summary>The mesher a part is meshed with together with others, or None when it is meshed alone.</summary>
+        private ConnectedMesher GetConnectedMesher(string partName)
         {
-            MeshSetupItem[] mesherItems = GetActiveValidMesherSetupItems(part.Name);
-            if (mesherItems.Length == 0 || !mesherItems.All(item => item is NetgenMesh)) return false;
-            if (GetActiveValidMeshSetupItems<ThickenShellMesh>(part.Name).Length > 0) return false;
-            return true;
+            if (GetActiveValidMeshSetupItems<ThickenShellMesh>(partName).Length > 0) return ConnectedMesher.None;
+            MeshSetupItem[] userItems = GetUserMesherSetupItems(partName);
+            if (userItems.Length > 0)
+            {
+                if (userItems.All(item => item is NetgenMesh)) return ConnectedMesher.Netgen;
+                if (userItems.All(item => item is ShellGmsh)) return ConnectedMesher.Gmsh;
+                return ConnectedMesher.None;
+            }
+            // No mesher item: an older model meshes it by Netgen, a current one by its default, which for a CAD shell
+            // is a Gmsh shell or a transfinite mesh (also Gmsh); the imprinted shape gets its own default
+            if (_defaultMeshTypesDisabled) return ConnectedMesher.Netgen;
+            MeshSetupItem[] items = GetActiveValidMesherSetupItems(partName);
+            if (items.Length > 0 && items.All(item => item is ShellGmsh || item is TransfiniteMesh))
+                return ConnectedMesher.Gmsh;
+            return ConnectedMesher.None;
         }
-        /// <summary>Null when the group can be meshed with one set of parameters, which is returned.</summary>
-        private string GetConnectedMeshingParametersProblem(string[] group, out MeshingParameters parameters)
+        /// <summary>Null when the group can be meshed together with one set of parameters, which is returned.</summary>
+        private string GetConnectedMeshingProblem(string[] group, out MeshingParameters parameters)
         {
             parameters = null;
+            ConnectedMesher mesher = GetConnectedMesher(group[0]);
+            if (group.Any(name => GetConnectedMesher(name) != mesher))
+                return "they are meshed by different meshers (give them the same mesh item, or none).";
+            if (mesher == ConnectedMesher.Gmsh)
+            {
+                string[] itemNames = GetUserMesherSetupItems(group[0]).Select(item => item.Name).OrderBy(n => n).ToArray();
+                if (group.Any(name => !GetUserMesherSetupItems(name).Select(item => item.Name).OrderBy(n => n)
+                                                                    .SequenceEqual(itemNames)))
+                    return "they have different Gmsh mesh items (give them one item, or none).";
+                string[] sized = GetPartsWithLocalMeshSizes(group);
+                if (sized.Length > 0)
+                    return "local mesh sizes of " + string.Join(", ", sized) + " are not carried over to a Gmsh mesh " +
+                           "made together.";
+            }
             var noItems = new CaeGlobals.OrderedDictionary<string, MeshSetupItem>("Connected meshing");
             MeshingParameters[] own = group.Select(name => GetPartMeshingParameters(name)).ToArray();
             bool[] isDefault = group.Select((name, i) => MeshingParameters.Equals(own[i],
                                                          GetPartMeshingParameters(name, noItems))).ToArray();
-            if (isDefault.All(value => value))
-            {
-                parameters = GetPartDefaultMeshingParameters(group);
-                if (parameters == null) return "their default meshing parameters could not be found.";
-                if (!_defaultMeshTypesDisabled) new NetgenMesh("Default").CopyNetgenValuesTo(parameters);
-            }
+            // Without parameters of their own the parts take the finest of their defaults, so no part is meshed coarser
+            // than it would be alone (the defaults of a compound, from the size of the whole group, are coarser)
+            if (isDefault.All(value => value)) parameters = own.OrderBy(item => item.MaxH).First().DeepCopy();
             else if (own.All(item => MeshingParameters.Equals(item, own[0]))) parameters = own[0];
             else return "their meshing parameters differ (give them equal parameters, or none).";
             //
-            if (parameters.IsTransfiniteThreeSided || parameters.TransfiniteFourSided)
+            if (mesher == ConnectedMesher.Netgen && (parameters.IsTransfiniteThreeSided || parameters.TransfiniteFourSided))
             {
                 parameters = null;
-                return "transfinite faces are not meshed together.";
+                return "transfinite faces are not meshed together by Netgen.";
             }
             return null;
         }
-        private GeneratedMeshData MeshConnectedGroup(string[] group, string directory)
+        private string[] GetPartsWithLocalMeshSizes(string[] group)
+        {
+            Dictionary<int, string> namesById = group.ToDictionary(name => _model.Geometry.Parts[name].PartId);
+            HashSet<string> sized = new HashSet<string>();
+            foreach (var item in _model.Geometry.MeshSetupItems.Values.OfType<LocalMeshSize>())
+            {
+                if (!item.Active || !item.Valid || item.CreationIds == null) continue;
+                foreach (int partId in FeMesh.GetPartIdsFromGeometryIds(item.CreationIds))
+                {
+                    if (namesById.TryGetValue(partId, out string name)) sized.Add(name);
+                }
+            }
+            return group.Where(sized.Contains).ToArray();
+        }
+        /// <summary>Imprints the parts on one another into one brep file, which is returned.</summary>
+        private string ImprintConnectedGroup(GeometryPart[] parts, string directory, out BoundingBox box)
         {
             string executable = RuntimePaths.Tool(Globals.NetGenMesher);
-            GeometryPart[] parts = group.Select(name => (GeometryPart)_model.Geometry.Parts[name]).ToArray();
-            MeshingParameters parameters;
-            string problem = GetConnectedMeshingParametersProblem(group, out parameters);
-            if (problem != null) throw new CaeException(problem);
-            //
-            string brepFileName = Path.Combine(directory, Globals.BrepFileName);
-            string volFileName = Path.Combine(directory, Globals.VolFileName);
-            string parametersFileName = Path.Combine(directory, Globals.MeshParametersFileName);
-            string localSizesFileName = Path.Combine(directory, Globals.LocalMeshSizesFileName);
-            BoundingBox box = new BoundingBox();
-            string arguments;
-            SuppressExplodedView(group);
+            string brepFileName = Path.Combine(directory, "connected.brep");
+            box = new BoundingBox();
+            string arguments = "BREP_COMPOUND";
+            SuppressExplodedView(parts.Select(part => part.Name).ToArray());
             try
             {
-                // Imprint the parts on one another
-                arguments = "BREP_COMPOUND";
                 for (int i = 0; i < parts.Length; i++)
                 {
                     string inFileName = Path.Combine(directory, "part_" + (i + 1).ToString("D4") + ".brep");
@@ -186,21 +225,42 @@ namespace PrePoMax
                     if (i == 0) box = new BoundingBox(parts[i].BoundingBox);
                     else box.IncludeBox(parts[i].BoundingBox);
                 }
-                arguments += " \"" + brepFileName.ToUTF8() + "\"";
-                if (_jobRunner.Run("ConnectedParts", executable, arguments, directory,
-                                   _form.WriteDataToOutput) != JobStatus.OK)
-                    throw new CaeException("the parts could not be imprinted on one another");
-                // The sizes: the parameters of the group and the local sizes of all of its parts
-                parameters.WriteToFile(parametersFileName, box.GetDiagonal(),
-                                       _settings.Meshing.ParallelMeshingThreads, null);
+            }
+            finally
+            {
+                ResumeExplodedViews(false);
+            }
+            arguments += " \"" + brepFileName.ToUTF8() + "\"";
+            if (_jobRunner.Run("ConnectedParts", executable, arguments, directory, _form.WriteDataToOutput) != JobStatus.OK)
+                throw new CaeException("the parts could not be imprinted on one another");
+            return brepFileName;
+        }
+        private GeneratedMeshData MeshConnectedGroupWithNetgen(string[] group, string directory)
+        {
+            string executable = RuntimePaths.Tool(Globals.NetGenMesher);
+            GeometryPart[] parts = group.Select(name => (GeometryPart)_model.Geometry.Parts[name]).ToArray();
+            MeshingParameters parameters;
+            string problem = GetConnectedMeshingProblem(group, out parameters);
+            if (problem != null) throw new CaeException(problem);
+            //
+            BoundingBox box;
+            string brepFileName = ImprintConnectedGroup(parts, directory, out box);
+            string volFileName = Path.Combine(directory, Globals.VolFileName);
+            string parametersFileName = Path.Combine(directory, Globals.MeshParametersFileName);
+            string localSizesFileName = Path.Combine(directory, Globals.LocalMeshSizesFileName);
+            // The sizes: the parameters of the group and the local sizes of all of its parts
+            parameters.WriteToFile(parametersFileName, box.GetDiagonal(), _settings.Meshing.ParallelMeshingThreads, null);
+            SuppressExplodedView(group);
+            try
+            {
                 CreateLocalMeshSizeFile(new CompoundGeometryPart("Connected", group, group), localSizesFileName, null);
             }
             finally
             {
                 ResumeExplodedViews(false);
             }
-            arguments = "BREP_MESH \"" + brepFileName.ToUTF8() + "\" \"" + volFileName + "\" \"" +
-                        parametersFileName + "\" \"" + localSizesFileName + "\"";
+            string arguments = "BREP_MESH \"" + brepFileName.ToUTF8() + "\" \"" + volFileName + "\" \"" +
+                               parametersFileName + "\" \"" + localSizesFileName + "\"";
             if (_jobRunner.Run(group[0], executable, arguments, directory, _form.WriteDataToOutput) != JobStatus.OK)
                 throw new CaeException("Netgen could not mesh the imprinted parts");
             // Read it as one part named after the first one, as the original reads the mesh of a part
@@ -210,7 +270,69 @@ namespace PrePoMax
             if (convertToSecondOrder) _form.WriteDataToOutput("Converting mesh to second order...");
             FeMesh mesh = _model.PrepareGeneratedMeshFromMeshFile(volFileName, joint, convertToSecondOrder, false, false,
                                                                   true, out _);
+            return SplitConnectedMesh(mesh, parts, volFileName);
+        }
+        /// <summary>
+        /// Meshes the imprinted shape by the original Gmsh route: it becomes a geometry part for the meshing, with the
+        /// mesh items of the group's parts, and is removed again whatever happens.
+        /// </summary>
+        private GeneratedMeshData MeshConnectedGroupWithGmsh(string[] group, string directory)
+        {
+            GeometryPart[] parts = group.Select(name => (GeometryPart)_model.Geometry.Parts[name]).ToArray();
+            string problem = GetConnectedMeshingProblem(group, out _);
+            if (problem != null) throw new CaeException(problem);
+            BoundingBox box;
+            string brepFileName = ImprintConnectedGroup(parts, directory, out box);
+            //
+            Exception[] exceptions;
+            FeMesh[] visualization = CreateVisualizationMeshes(new string[] { brepFileName }, out exceptions);
+            if (exceptions[0] != null) throw new CaeException("the imprinted parts could not be read: " +
+                                                              exceptions[0].Message);
+            HashSet<string> partNamesBefore = new HashSet<string>(_model.Geometry.Parts.Keys);
+            string[] added = _model.ImportGeometryFromBrepFile(visualization[0], brepFileName, false);
+            List<string> addedItemNames = new List<string>();
+            try
+            {
+                _model.Geometry.UpdateNodeIdElementIds();
+                if (added == null || added.Length != 1 || !(_model.Geometry.Parts[added[0]] is GeometryPart joint) ||
+                    joint.PartType != PartType.Shell)
+                    throw new CaeException("the imprinted parts are not one shell");
+                // The mesh items of the parts and the parameters of the group, for the imprinted shape
+                MeshingParameters parameters;
+                GetConnectedMeshingProblem(group, out parameters);
+                foreach (MeshSetupItem item in GetUserMesherSetupItems(group[0]).Concat(new[] { parameters }))
+                {
+                    MeshSetupItem copy = item.DeepClone();
+                    copy.Name = _model.Geometry.MeshSetupItems.Keys.ToArray().GetNextNumberedKey("X_Connected");
+                    copy.CreationIds = new int[] { joint.PartId };
+                    _model.Geometry.MeshSetupItems.Add(copy.Name, copy);
+                    addedItemNames.Add(copy.Name);
+                }
+                GeneratedMeshData generatedMesh = GenerateMesh(joint, directory);
+                if (generatedMesh == null) throw new CaeException("Gmsh could not mesh the imprinted parts");
+                PrepareGeneratedMesh(generatedMesh);
+                // The mesh part takes the name of the first part, which keeps the rest after the split
+                BasePart jointMeshPart = generatedMesh.Mesh.Parts[joint.Name];
+                generatedMesh.Mesh.Parts.Remove(joint.Name);
+                jointMeshPart.Name = parts[0].Name;
+                generatedMesh.Mesh.Parts.Add(jointMeshPart.Name, jointMeshPart);
+                return SplitConnectedMesh(generatedMesh.Mesh, parts, generatedMesh.MeshFileName);
+            }
+            finally
+            {
+                foreach (string name in addedItemNames) _model.Geometry.MeshSetupItems.Remove(name);
+                string[] temporary = _model.Geometry.Parts.Keys.Where(name => !partNamesBefore.Contains(name)).ToArray();
+                if (temporary.Length > 0)
+                {
+                    _model.Geometry.RemoveParts(temporary, out _, false);
+                    _model.Geometry.UpdateNodeIdElementIds();
+                }
+            }
+        }
+        private GeneratedMeshData SplitConnectedMesh(FeMesh mesh, GeometryPart[] parts, string meshFileName)
+        {
             // Give every face of the joint mesh to the part it lies on
+            string[] group = parts.Select(part => part.Name).ToArray();
             SuppressExplodedView(group);
             try
             {
@@ -222,16 +344,14 @@ namespace PrePoMax
             }
             foreach (GeometryPart part in parts)
                 _form.WriteDataToOutput(part.Name + ": " + mesh.Parts[part.Name].Labels.Length + " elements");
-            //
-            List<string> relatedPartNames = new List<string>(group);
             return new GeneratedMeshData()
             {
                 GeometryPart = parts[0],
                 GeometryPartNames = group,
-                MeshFileName = volFileName,
+                MeshFileName = meshFileName,
                 SmoothShaded = true,
                 Mesh = mesh,
-                RelatedPartNames = relatedPartNames.ToArray(),
+                RelatedPartNames = group,
             };
         }
     }

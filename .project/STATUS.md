@@ -7,10 +7,10 @@ _Replace this file as work progresses; history is in git and `.project/history/`
 - **D071: two builds; F001 connected meshing.** The parity port (`X/App/PrePoMax`, to be packaged as PrePoMax-mac
   and PrePoMax-linux) and PrePoMax-X (`X/App/PrePoMaxX` = the same sources + `X/Features`, what the packages
   ship) share `X/App/Application.props`. Features reach original code through `partial void` hooks only. First
-  feature: touching CAD shell parts (shared edges, T-junctions) meshed by Netgen get shared nodes without a
-  compound part ([F001](features/F001-automatic-shell-connectivity.md)); `X/Features/ConnectedMeshing/Checks/run.py`
+  feature: touching CAD shell parts (shared edges, T-junctions) meshed by Netgen or Gmsh (the default) get shared
+  nodes without a compound part ([F001](features/F001-automatic-shell-connectivity.md)); `X/Features/ConnectedMeshing/Checks/run.py`
   passes on the local macOS app; check.py domain, controller, app pass. Not yet: parity package names, a UI
-  switch, Gmsh-meshed shells, solver comparison. Linux still waits for the Forgejo CI.
+  switch, local sizes on Gmsh groups, solver comparison. Linux still waits for the Forgejo CI.
 
 - **M3-3: upstream `58b6a6a1`, macOS first** (in progress). Upstream rewrote its history after 3.0.2 (same files,
   new IDs: `6703b1cb` = `72a4cb06`); `2a5ca73a` records that (no file changes), `055b6b76` merges the 16 new commits
