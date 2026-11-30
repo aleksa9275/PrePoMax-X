@@ -451,9 +451,43 @@ namespace System.Windows.Forms
         public IAsyncResult BeginInvoke(Delegate method) => BeginInvoke(method, null);
         public IAsyncResult BeginInvoke(Delegate method, params object[] args)
         {
-            if (_uiContext == null) method.DynamicInvoke(args);
-            else _uiContext.Post(_ => method.DynamicInvoke(args), null);
-            return null;
+            // As WinForms, the result can be waited on (AsyncWaitHandle) and ended (EndInvoke); the automation server
+            // waits on it for every call it puts on the user-interface thread
+            InvokeAsyncResult result = new InvokeAsyncResult();
+            if (_uiContext == null) result.Run(method, args, true);
+            else _uiContext.Post(_ => result.Run(method, args, false), null);
+            return result;
+        }
+        public object EndInvoke(IAsyncResult asyncResult)
+        {
+            if (!(asyncResult is InvokeAsyncResult result)) throw new ArgumentException("Not a result of BeginInvoke.");
+            result.AsyncWaitHandle.WaitOne();
+            if (result.Exception != null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(result.Exception).Throw();
+            return result.Value;
+        }
+        sealed class InvokeAsyncResult : IAsyncResult
+        {
+            readonly System.Threading.ManualResetEvent _done = new System.Threading.ManualResetEvent(false);
+            public object Value { get; private set; }
+            public Exception Exception { get; private set; }
+            public object AsyncState => null;
+            public System.Threading.WaitHandle AsyncWaitHandle => _done;
+            public bool CompletedSynchronously { get; private set; }
+            public bool IsCompleted { get; private set; }
+            public void Run(Delegate method, object[] args, bool synchronously)
+            {
+                try { Value = method.DynamicInvoke(args); }
+                catch (System.Reflection.TargetInvocationException ex) { Exception = ex.InnerException ?? ex; }
+                catch (Exception ex) { Exception = ex; }
+                finally
+                {
+                    CompletedSynchronously = synchronously;
+                    IsCompleted = true;
+                    _done.Set();
+                }
+                // The exception still reaches the caller inline and the message loop when posted, as before
+                if (Exception != null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(Exception).Throw();
+            }
         }
         public bool InvokeRequired => _uiContext != null && Environment.CurrentManagedThreadId != _uiThread;
         public Point PointToScreen(Point p) => p;
