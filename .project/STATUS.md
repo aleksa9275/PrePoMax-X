@@ -9,7 +9,12 @@ _Replace this file as work progresses; history is in git and `.project/history/`
   on other parts; `SplitAssembly` sorts the files as Windows lists them (`run_history.py` 6/6). B027: a model-tree
   selection of 2900 parts froze the window (a full render per highlighted part, a camera adjustment per item) and
   imports with the window open waited on a 5 ms timer per output line; 2672 parts selected in 0.6 s, imports 3.7–4.6 s.
-  `run.py --gui --mode tree` measures it. check.py seven areas and F001 `run.py` pass.
+  `run.py --gui --mode tree` measures it. check.py seven areas and F001 `run.py` pass. Packages (source `71317ab3`)
+  under `sandbox-exec`: `run_history.py` 3/3 and 2/2 with the parity build, verify-app 12/12 each (probe 16/16, forms
+  126/126, geometry 4/4, results 9/9, elements 5/5), tree selection of 2672 parts 0.58 s with the window. Published:
+  `release/macos-arm64-preview` `b3bc7ea1` (PrePoMax-X preview 10, zip `7854b49d…`), `release/prepomax-mac-preview`
+  `dd864551` (PrePoMax-mac preview 3, zip `7ecb7e43…`). Next: progress indication for long operations (maintainer:
+  opening ≤ 30–60 s, selecting less, longer only with an indication); Forgejo and GitHub mirrors.
 - **D072: .NET 11 for both builds** (source `ec3ca81d`): every X project net11.0, runtime pin 11.0.0
   (`X/Build/targets.json`), System.Formats.Nrbf 11.0.0, lock files for net11.0; the Linux package image (`:2`, SDK 11)
   and `package_linux.py --flavor x|parity` (PrePoMax-X and PrePoMax-linux, both built by `build-package.sh`, not run
