@@ -2,7 +2,7 @@
 
 This branch holds a **binary preview** of PrePoMax-mac, the parity build of PrePoMax-X, for macOS on Apple Silicon (ARM64). It contains no source
 code. The source is the [`research/native-feasibility`](https://github.com/aleksa9275/PrePoMax-X/tree/research/native-feasibility)
-branch of this repository at commit `ec3ca81d` (full: see `bundle.json` inside the app).
+branch of this repository at commit `71317ab3` (full: see `bundle.json` inside the app).
 
 PrePoMax-X ports [PrePoMax](https://github.com/PrePoMax/PrePoMax), the open-source pre- and post-processor for the
 CalculiX finite element solver, to macOS, Linux and Windows. This is **not** a rewrite: the original PrePoMax code
@@ -31,6 +31,20 @@ Use PrePoMax-mac to compare with PrePoMax on Windows, PrePoMax-X for the feature
 
 A Linux preview of the parity build (PrePoMax-linux; x86-64 and ARM64, built from source with one command) is on the branch
 [`release/linux-preview`](https://github.com/aleksa9275/PrePoMax-X/tree/release/linux-preview).
+
+### Preview 3 of PrePoMax-mac (source `71317ab3`, 30 November)
+
+- **Selecting thousands of parts in the model tree no longer freezes the app.** A range selection of about 2900
+  parts kept the window busy for many minutes: the 3D view drew the whole scene again for every highlighted part and
+  adjusted the camera for every part. It now draws once and adjusts the camera once: 2672 parts are selected in 0.6 s
+  (400 parts: 16 s → 0.08 s).
+- **STEP imports with the window open are about four times faster** (3.6–4.6 s per file of 400–700 parts, instead of
+  14–18 s), also into a model that already has thousands of parts: the meshers' output no longer waits for the window
+  line by line, and the parts are drawn with one camera adjustment.
+- **Undo and regenerating a project now act on the right parts.** On macOS, the parts of a CAD file split into shells
+  (`Shell_part-1`, `-2`, …) could get their names in a different order on every import, so Edit → Undo, Regenerate
+  and `-r` could mesh or size another part than the one recorded. The parts are now named in the order Windows gives
+  them. (This was B026, seen with connected meshing; it affected every build of the port.)
 
 ### Preview 2 of PrePoMax-mac (source `ec3ca81d`, 30 November)
 
@@ -69,7 +83,7 @@ required.
 
 ### What has been checked
 
-> **Preview 2** (on .NET 11) was checked with the repository's check areas (domain, controller, app, core, analysis,
+> **Preview 3** (on .NET 11) was checked with the repository's check areas (domain, controller, app, core, analysis,
 > execution, results), the selection and import benchmark, opening and regenerating a project saved by PrePoMax-X (connected mesh
 > kept on opening; parts meshed separately on regenerating, as PrePoMax does), and the window, script and older-project checks
 > below were repeated on it, all on the bundle unpacked in the sandbox described below. The solver and meshers are
