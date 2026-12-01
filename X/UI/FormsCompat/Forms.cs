@@ -717,6 +717,16 @@ namespace System.Windows.Forms
         public event MouseEventHandler MouseUp, MouseDown;
         public void PerformClick() { if (Enabled) OnClick(EventArgs.Empty); }
         protected virtual void OnClick(EventArgs e) { Click?.Invoke(this, e); Owner?.RaiseItemClicked(this); }
+        /// <summary>A press of a mouse button on the item, as Windows reports it: MouseDown, Click (left button only),
+        /// MouseUp. The original toggles some tool buttons on MouseUp alone (Section view, Exploded view: the right
+        /// button opens their settings).</summary>
+        public void PerformMouseClick(MouseButtons button)
+        {
+            if (!Enabled) return;
+            MouseDown?.Invoke(this, new MouseEventArgs(button, 1, 0, 0, 0));
+            if (button == MouseButtons.Left) OnClick(EventArgs.Empty);
+            if (Enabled) MouseUp?.Invoke(this, new MouseEventArgs(button, 1, 0, 0, 0));
+        }
     }
     public enum ToolStripItemAlignment { Left, Right }
     public class ToolStripSeparator : ToolStripItem { public ToolStripSeparator() : base("-") { } }

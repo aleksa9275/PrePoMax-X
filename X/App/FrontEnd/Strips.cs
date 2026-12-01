@@ -255,7 +255,16 @@ namespace PrePoMaxX.FrontEnd
                 var toggle = new ToggleButton { Classes = { "tool" } };
                 // The model decides the state (CheckOnClick, the original handlers); the sync shows it
                 toggle.IsCheckedChanged += (s, e) => { };
-                toggle.Click += (s, e) => { Ui.Input(item.PerformClick); toggle.IsChecked = Checked(item); };
+                // MouseDown, Click, MouseUp as on Windows: Section, Exploded and Follower view and Capture act on MouseUp
+                toggle.Click += (s, e) => { Ui.Input(() => item.PerformMouseClick(WinForms.MouseButtons.Left)); toggle.IsChecked = Checked(item); };
+                // The right button opens their settings (no Click)
+                toggle.AddHandler(InputElement.PointerReleasedEvent, (s, e) =>
+                {
+                    if (e.InitialPressMouseButton != MouseButton.Right) return;
+                    e.Handled = true;
+                    Ui.Input(() => item.PerformMouseClick(WinForms.MouseButtons.Right));
+                    toggle.IsChecked = Checked(item);
+                }, RoutingStrategies.Bubble, handledEventsToo: true);
                 button = toggle;
             }
             button.Focusable = false;

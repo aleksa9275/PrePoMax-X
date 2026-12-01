@@ -104,8 +104,8 @@ def main():
     def put(ident, path):
         tools['tools'][ident] = {'path': str(path), 'sha256': sha(path)}
     put('\\lib\\GmshCaller.exe', gmsh_caller / 'GmshCaller')
-    put('\\Meshers\\QuadWild\\quadwild.exe', a.quadwild / 'quadwild.exe')
-    put('\\Meshers\\QuadWild\\quad_from_patches.exe', a.quadwild / 'quad_from_patches.exe')
+    put('\\Meshers\\QuadWild\\quadwild.exe', a.quadwild.resolve() / 'quadwild.exe')
+    put('\\Meshers\\QuadWild\\quad_from_patches.exe', a.quadwild.resolve() / 'quad_from_patches.exe')
     if a.netgen:
         put('\\Meshers\\Netgen\\NetGenMesher.exe', a.netgen.resolve() / 'bin/NetGenMesher')
     (profiles / 'tools.json').write_text(json.dumps(tools, indent=2) + '\n')

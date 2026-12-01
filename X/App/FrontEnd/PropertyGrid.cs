@@ -13,6 +13,7 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using WinForms = System.Windows.Forms;
 
 namespace PrePoMaxX.FrontEnd
@@ -59,6 +60,12 @@ namespace PrePoMaxX.FrontEnd
             Children.Add(_help);
             _scroll = new ScrollViewer { Content = _rows, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
                                          Background = Look.Window };
+            // The Fluent scroll viewer draws its bar over the content; the rows keep clear of it, as the WinForms grid
+            // narrows its rows by the bar, so the value column's drop-down arrows and "..." buttons stay usable
+            _scroll.PropertyChanged += (s, e) =>
+            {
+                if (e.Property == ScrollViewer.ExtentProperty || e.Property == ScrollViewer.ViewportProperty) KeepRowsClearOfBar();
+            };
             Children.Add(new Border { Child = _scroll, BorderBrush = Look.LightFrame, BorderThickness = new Thickness(1) });
             Rebuild();
         }
@@ -76,6 +83,17 @@ namespace PrePoMaxX.FrontEnd
         {
             if (property == "SelectedGridItem" || property == "Selection") { SelectCurrent(); UpdateHelp(); return; }
             Rebuild();
+        }
+
+        void KeepRowsClearOfBar()
+        {
+            double width = 0;
+            if (_scroll.Extent.Height > _scroll.Viewport.Height + 0.5)
+            {
+                var bar = _scroll.GetVisualDescendants().OfType<ScrollBar>().FirstOrDefault(b => b.Orientation == Orientation.Vertical);
+                width = bar != null && bar.Bounds.Width > 0 ? bar.Bounds.Width : 12;
+            }
+            if (_rows.Margin.Right != width) _rows.Margin = new Thickness(0, 0, width, 0);
         }
 
         double LabelWidth()
