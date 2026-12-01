@@ -96,6 +96,21 @@ namespace PrePoMax
                 if (stateSet) SetStateReady("Checking...");
             }
         }
+        partial void ConfirmCreateMesh(string[] partNames, ref bool proceed)
+        {
+            double seconds;
+            double estimate = _controller.EstimateShellElements(partNames, out seconds);
+            if (!(estimate > 0)) return;
+            WriteDataToOutput("Estimated elements: about " + MeshGuidance.Round(estimate) + " (" + seconds.ToString("0.0") +
+                              " s).");
+            if (estimate < MeshGuidance.LargeMeshElements) return;
+            string text = "The mesh is estimated at about " + MeshGuidance.Round(estimate) + " elements, more than " +
+                          MeshGuidance.Round(MeshGuidance.LargeMeshElements) + ". Meshing it can take long and need much " +
+                          "memory. Check the element sizes with Mesh > Weld Preview, or mesh anyway?";
+            if (MessageBoxes.IsNonInteractiveThread || MessageBoxes.Mode != MessageBoxModeEnum.Interactive) return;
+            proceed = MessageBoxes.Show(text, "Large mesh", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) ==
+                      DialogResult.OK;
+        }
         partial void ShowMeshingSummary(bool messageShown)
         {
             MeshGuidance.Summary summary = _controller.LastMeshingSummary;

@@ -10,8 +10,10 @@ _Replace this file as work progresses; history is in git and `.project/history/`
   warning in Mesh Setup Item for full-quad + transfinite/submapped. Hooks: `Controller.SummarizeMeshing`,
   `FrmMain.AddFeatureCommands`/`ShowMeshingSummary`, `FrmMeshSetupItem.ConfirmMeshSetupItem`. Checked on the pontoon
   (preview 19 s; estimate 230k vs 230 085 meshed; 51 424 unconnected nodes found in the fallback mesh) and with the
-  window; check.py controller and app pass; not in a package yet. Next: the welded-connection work (full-quad with
-  transfinite faces on the joint, early stop).
+  window; check.py controller and app pass. Phase 1b: a group whose joint mesh Gmsh refuses with full-quad +
+  transfinite/submapped (B030, original code, fixed after parity) is welded again with those faces meshed free
+  (pontoon with the maintainer's settings: welded, 230 071 elements, 285 s instead of 819 s unwelded); Create Mesh
+  writes the estimate (0.3 s) and asks above 1 000 000 elements.
 - **B029 fixed: tool bar Section/Exploded/Follower view and Capture (MouseUp only in the original), property grid
   rows clear of the scrollbar.** Maintainer's pontoon.pmx in preview 11: the connected joint failed in Gmsh ("1D mesh
   cannot be divided by 2") with full-quad + transfinite 4-sided/submapped faces and fell back to separate meshing;

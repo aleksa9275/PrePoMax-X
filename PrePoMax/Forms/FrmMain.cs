@@ -4889,6 +4889,8 @@ namespace PrePoMax
         partial void AddFeatureCommands();
         /// <summary>A hook of PrePoMax-X (D071, F003): reports what meshing did not weld. Removed in PrePoMax.</summary>
         partial void ShowMeshingSummary(bool messageShown);
+        /// <summary>A hook of PrePoMax-X (D071, F003): asks before a very large mesh. Removed in PrePoMax.</summary>
+        partial void ConfirmCreateMesh(string[] partNames, ref bool proceed);
         internal void tsmiCreateMesh_Click(object sender, EventArgs e)
         {
             try
@@ -4985,6 +4987,10 @@ namespace PrePoMax
             {
                 List<string> errors = new List<string>();
                 SetStateWorking(Globals.MeshingText, true);
+                // PrePoMax-X (D071, F003) asks before a very large mesh; PrePoMax has no implementation
+                bool proceed = true;
+                ConfirmCreateMesh(partNames, ref proceed);
+                if (!proceed) return;
                 MouseEventArgs e = new MouseEventArgs(MouseButtons.Left, 0, 0, 0, 0);
                 Keys modifierKeys = Keys.Control;
                 _modelTree.ClearTreeSelection(ViewType.Model);                

@@ -25,7 +25,7 @@ namespace PrePoMax
             public NotWelded(string[] parts, string reason)
             {
                 Parts = parts;
-                Reason = string.Join(" ", (reason ?? "").Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries));
+                Reason = MeshGuidance.OneLine(reason);
             }
             public override string ToString() => MeshGuidance.Names(Parts) + ": " + Reason;
         }
@@ -33,6 +33,7 @@ namespace PrePoMax
         // Filled by connected meshing for the batch that runs
         private readonly List<string[]> _weldedGroups = new List<string[]>();
         private readonly List<NotWelded> _notWelded = new List<NotWelded>();
+        private readonly List<string> _weldNotes = new List<string>();
         /// <summary>The summary of the last mesh batch; null when it meshed no shell parts.</summary>
         internal MeshGuidance.Summary LastMeshingSummary { get; private set; }
 
@@ -87,23 +88,64 @@ namespace PrePoMax
                 }
             }
             preview.GroupSeconds = phase.Elapsed.TotalSeconds;
-            // Element estimate: area over the square of the part's element size, per part
+            int shellParts;
+            preview.EstimatedElements = EstimateShellElements(names, preview.Warnings, out shellParts);
+            preview.ShellParts = shellParts;
+        }
+        /// <summary>The element estimate of the shell parts: area over the square of the part's maximum element size,
+        /// times the elements per square of its mesh type. Collects the setting warnings by part when given a
+        /// dictionary. Call within FeMesh.BeginPartIdLookup.</summary>
+        internal double EstimateShellElements(string[] names, Dictionary<string, List<string>> warnings,
+                                              out int shellParts)
+        {
+            double estimate = 0;
+            shellParts = 0;
+            // The parts of each meshing parameters item, resolved once: GetPartMeshingParameters resolves every item for
+            // every part (4 ms a part on the pontoon). A part takes the last item that selects it, as there
+            var sized = _model.Geometry.MeshSetupItems.Values.OfType<MeshingParameters>()
+                              .Where(mp => mp.Active && mp.Valid && mp.CreationIds != null && mp.CreationIds.Length > 0)
+                              .Select(mp => new KeyValuePair<MeshingParameters, HashSet<int>>(
+                                  mp, new HashSet<int>(FeMesh.GetPartIdsFromGeometryIds(mp.CreationIds))))
+                              .ToArray();
             foreach (string name in names)
             {
-                if (!(_model.Geometry.Parts[name] is GeometryPart part) || part is CompoundGeometryPart) continue;
+                if (!_model.Geometry.Parts.TryGetValue(name, out BasePart basePart) ||
+                    !(basePart is GeometryPart part) || part is CompoundGeometryPart || part.PartType != PartType.Shell)
+                    continue;
                 double area = part.Visualization?.FaceAreas?.Sum() ?? 0;
-                MeshingParameters parameters = GetPartMeshingParameters(name);
-                if (parameters == null || !(parameters.MaxH > 0) || part.PartType != PartType.Shell) continue;
+                MeshingParameters own = sized.LastOrDefault(entry => entry.Value.Contains(part.PartId)).Key;
+                MeshingParameters parameters = own ?? GetPartDefaultMeshingParameters(name);
+                if (parameters == null) continue;
+                // A relative size of the user's is a share of the part's size, as the mesher is given it; the default
+                // parameters carry the part's absolute size
+                double maxH = own != null && own.RelativeSize ? own.FactorMax * part.BoundingBox.GetDiagonal()
+                                                              : parameters.MaxH;
+                if (!(maxH > 0)) continue;
                 MeshSetupItem[] items = GetActiveValidMesherSetupItems(name);
-                double factor = MeshGuidance.ElementsPerSquare(items);
-                preview.EstimatedElements += area / (parameters.MaxH * parameters.MaxH) * factor;
-                preview.ShellParts++;
-                foreach (string warning in GetMeshSettingWarnings(name, false))
+                estimate += area / (maxH * maxH) * MeshGuidance.ElementsPerSquare(items);
+                shellParts++;
+                if (warnings == null) continue;
+                foreach (string warning in items.SelectMany(MeshGuidance.GetWarnings).Distinct())
                 {
-                    if (!preview.Warnings.TryGetValue(warning, out List<string> parts))
-                        preview.Warnings[warning] = parts = new List<string>();
+                    if (!warnings.TryGetValue(warning, out List<string> parts)) warnings[warning] = parts = new List<string>();
                     parts.Add(name);
                 }
+            }
+            return estimate;
+        }
+        /// <summary>The element estimate of the parts to mesh, timed, for the check before meshing.</summary>
+        internal double EstimateShellElements(string[] names, out double seconds)
+        {
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            FeMesh.BeginPartIdLookup();
+            try
+            {
+                return EstimateShellElements(names, null, out _);
+            }
+            finally
+            {
+                FeMesh.EndPartIdLookup();
+                seconds = watch.Elapsed.TotalSeconds;
             }
         }
         /// <summary>The selected CAD shell parts that connected meshing leaves alone but that touch another shell part,
@@ -158,6 +200,7 @@ namespace PrePoMax
                 MeshGuidance.Summary summary = new MeshGuidance.Summary();
                 summary.Welded.AddRange(_weldedGroups);
                 summary.NotWelded.AddRange(_notWelded);
+                summary.Notes.AddRange(_weldNotes);
                 if (MeshGuidance.JointCheckAfterMeshing)
                     summary.Joints = MeshJointCheck.Check(_model.Mesh, new HashSet<string>(meshed));
                 _form.WriteDataToOutput("");
@@ -173,6 +216,7 @@ namespace PrePoMax
             {
                 _weldedGroups.Clear();
                 _notWelded.Clear();
+                _weldNotes.Clear();
             }
         }
     }
@@ -183,6 +227,10 @@ namespace PrePoMaxX.Features
     internal static class MeshGuidance
     {
         /// <summary>On in PrePoMax-X; PREPOMAXX_JOINT_CHECK=0 leaves the joint check out of the summary.</summary>
+        /// <summary>Create Mesh asks before meshing more elements than this (PREPOMAXX_LARGE_MESH sets it).</summary>
+        public static double LargeMeshElements =>
+            double.TryParse(Environment.GetEnvironmentVariable("PREPOMAXX_LARGE_MESH"), out double value) && value > 0
+                ? value : 1000000;
         public static bool JointCheckAfterMeshing => Environment.GetEnvironmentVariable("PREPOMAXX_JOINT_CHECK") != "0";
 
         /// <summary>The warnings about one mesh setup item.</summary>
@@ -194,9 +242,9 @@ namespace PrePoMaxX.Features
             {
                 // Seen on the maintainer's pontoon (F003): Gmsh stops with "1D mesh cannot be divided by 2"
                 warnings.Add("'" + item.Name + "': full-quad recombination together with transfinite or submapped " +
-                             "faces can make the welded (connected) mesh fail in Gmsh; the touching parts are then " +
-                             "meshed one by one, without shared nodes. Switch transfinite and submapped faces off " +
-                             "to weld a full-quad mesh, or use the simple recombination.");
+                             "faces can make the welded (connected) mesh fail in Gmsh (B030). PrePoMax-X then welds " +
+                             "the parts again with those faces meshed free, which takes longer. Switch transfinite and " +
+                             "submapped faces off for a full-quad mesh, or use the simple recombination to keep them.");
             }
             return warnings.ToArray();
         }
@@ -222,6 +270,9 @@ namespace PrePoMaxX.Features
         }
         static bool IsFullQuad(GmshAlgorithmRecombineEnum algorithm) =>
             algorithm == GmshAlgorithmRecombineEnum.SimpleFullQuad || algorithm == GmshAlgorithmRecombineEnum.BlossomFullQuad;
+
+        public static string OneLine(string text) =>
+            string.Join(" ", (text ?? "").Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries));
 
         public static string Names(IEnumerable<string> names, int max = 6)
         {
@@ -284,6 +335,7 @@ namespace PrePoMaxX.Features
         {
             public List<string[]> Welded = new List<string[]>();
             public List<PrePoMax.Controller.NotWelded> NotWelded = new List<PrePoMax.Controller.NotWelded>();
+            public List<string> Notes = new List<string>();
             public MeshJointCheck.Result Joints;
 
             public bool HasProblems => NotWelded.Count > 0 || (Joints != null && Joints.UnconnectedNodeIds.Count > 0);
@@ -296,6 +348,7 @@ namespace PrePoMaxX.Features
                 if (Welded.Count > 0)
                     lines.Add("  Welded: " + Welded.Sum(group => group.Length) + " part(s) in " + Welded.Count +
                               " group(s).");
+                foreach (string note in Notes) lines.Add("  Note: " + note + ".");
                 if (NotWelded.Count > 0)
                 {
                     lines.Add("  Touching but meshed one by one: " + PartsNotWelded.Length + " part(s):");
@@ -320,7 +373,7 @@ namespace PrePoMaxX.Features
             }
         }
 
-        static string Round(double value)
+        public static string Round(double value)
         {
             if (value < 1000) return ((int)Math.Round(value)).ToString();
             double magnitude = Math.Pow(10, Math.Floor(Math.Log10(value)) - 1);

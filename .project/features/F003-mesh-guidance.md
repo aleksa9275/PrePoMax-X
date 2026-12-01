@@ -32,10 +32,21 @@ is applied).
    part (within 2 % of that element's shortest edge) without being one of its nodes; counted per pair of parts and
    highlighted. Works on any mesh, also one meshed by PrePoMax or imported.
 
+## Phase 1b (implemented, 1 December 2026)
+
+- **Welding full-quad with transfinite/submapped faces (B030).** When Gmsh refuses the joint mesh of such a group,
+  connected meshing meshes it again with full-quad recombination and those faces meshed free, and the summary notes
+  it ("Note: ... welded again with those faces meshed free"). Pontoon with the maintainer's settings: welded, 230 071
+  elements, 0 unconnected nodes, 285 s (before: not welded, 819 s). The cause is original code (B030), fixed after
+  parity; then the faces can stay structured.
+- **Before meshing (8, in part).** Create Mesh writes the element estimate to the output (pontoon: 0.3 s; the items'
+  parts are resolved once instead of by GetPartMeshingParameters, 8 s) and above 1 000 000 elements
+  (`PREPOMAXX_LARGE_MESH`) asks whether to mesh anyway (OK/Cancel). Hook `FrmMain.ConfirmCreateMesh`.
+
 ## Later (not scheduled)
 
-- 8, early stop: after Gmsh's 1D step the element count is known and failures such as "cannot be divided by 2" show;
-  ask before going on, or offer to retry without transfinite faces. Belongs with the welded-connection work.
+- 8, the rest: a stop after Gmsh's 1D step (counts known exactly) needs a hook in the original Gmsh code; after
+  parity, with B030.
 - 4, trial mesh of a selection with the figures scaled to the model: phase 1 mostly covers it (mesh a few parts, read
   the summary). Only if still missed.
 - 5, side-by-side comparison of settings: costly; probably not.

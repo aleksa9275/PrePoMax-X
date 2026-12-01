@@ -43,6 +43,7 @@ namespace PrePoMax
             // F003: what was welded and what not, for the summary after the batch
             _weldedGroups.Clear();
             _notWelded.Clear();
+            _weldNotes.Clear();
             if (!ConnectedMeshing.Enabled || _model?.Geometry?.Parts == null) return;
             List<string[]> groups;
             SuppressExplodedView();
@@ -70,9 +71,28 @@ namespace PrePoMax
                 try
                 {
                     _jobRunner.ClearLastJob();
-                    GeneratedMeshData generatedMesh = mesher == ConnectedMesher.Netgen
-                                                    ? MeshConnectedGroupWithNetgen(group, directory)
-                                                    : MeshConnectedGroupWithGmsh(group, directory);
+                    GeneratedMeshData generatedMesh;
+                    try
+                    {
+                        generatedMesh = mesher == ConnectedMesher.Netgen
+                                        ? MeshConnectedGroupWithNetgen(group, directory)
+                                        : MeshConnectedGroupWithGmsh(group, directory, false);
+                    }
+                    catch (Exception ex) when (!_jobRunner.WasKilled && mesher == ConnectedMesher.Gmsh &&
+                                               GetMeshSettingWarnings(group[0], true).Length > 0)
+                    {
+                        // B030: Gmsh refuses full-quad recombination with transfinite or submapped faces on some
+                        // imprinted shapes ("1D mesh cannot be divided by 2"). The group is welded again with full-quad
+                        // recombination and the faces meshed free, rather than not welded at all
+                        string note = "full-quad recombination with transfinite or submapped faces failed in Gmsh (" +
+                                      MeshGuidance.OneLine(ex.Message) + "); welded again with those faces meshed free";
+                        _form.WriteDataToOutput("Connected meshing: " + note + ".");
+                        string retryDirectory = directory + "_free";
+                        Directory.CreateDirectory(retryDirectory);
+                        _jobRunner.ClearLastJob();
+                        generatedMesh = MeshConnectedGroupWithGmsh(group, retryDirectory, true);
+                        _weldNotes.Add(MeshGuidance.Names(group) + ": " + note);
+                    }
                     string duplicate = generatedMesh.Mesh.Parts.Keys.FirstOrDefault(generatedMeshPartNames.Contains);
                     if (duplicate != null)
                         throw new CaeException("The mesh part '" + duplicate + "' is generated twice.");
@@ -292,7 +312,7 @@ namespace PrePoMax
         /// Meshes the imprinted shape by the original Gmsh route: it becomes a geometry part for the meshing, with the
         /// mesh items of the group's parts, and is removed again whatever happens.
         /// </summary>
-        private GeneratedMeshData MeshConnectedGroupWithGmsh(string[] group, string directory)
+        private GeneratedMeshData MeshConnectedGroupWithGmsh(string[] group, string directory, bool freeFaces)
         {
             GeometryPart[] parts = group.Select(name => (GeometryPart)_model.Geometry.Parts[name]).ToArray();
             string problem = GetConnectedMeshingProblem(group, out _);
@@ -326,6 +346,12 @@ namespace PrePoMax
                 foreach (MeshSetupItem item in GetUserMesherSetupItems(group[0]).Concat(new[] { parameters }))
                 {
                     MeshSetupItem copy = item.DeepClone();
+                    if (freeFaces && copy is GmshSetupItem gmsh)
+                    {
+                        gmsh.TransfiniteFourSided = false;
+                        gmsh.TransfiniteThreeSided = TransfiniteThreeSidedEnum.No;
+                        gmsh.TransfiniteSubmapped = false;
+                    }
                     copy.Name = _model.Geometry.MeshSetupItems.Keys.ToArray().GetNextNumberedKey("X_Connected");
                     copy.CreationIds = new int[] { joint.PartId };
                     _model.Geometry.MeshSetupItems.Add(copy.Name, copy);
