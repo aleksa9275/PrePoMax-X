@@ -2,7 +2,7 @@
 
 This branch holds a **binary preview** of PrePoMax-X for macOS on Apple Silicon (ARM64). It contains no source
 code. The source is the [`research/native-feasibility`](https://github.com/aleksa9275/PrePoMax-X/tree/research/native-feasibility)
-branch of this repository at commit `258a0a86` (full: see `bundle.json` inside the app).
+branch of this repository at commit `c661e018` (full: see `bundle.json` inside the app).
 
 PrePoMax-X ports [PrePoMax](https://github.com/PrePoMax/PrePoMax), the open-source pre- and post-processor for the
 CalculiX finite element solver, to macOS, Linux and Windows. This is **not** a rewrite: the original PrePoMax code
@@ -31,6 +31,25 @@ Use PrePoMax-mac to compare with PrePoMax on Windows, PrePoMax-X for the feature
 
 A Linux preview of the same app (x86-64 and ARM64, built from source with one command) is on the branch
 [`release/linux-preview`](https://github.com/aleksa9275/PrePoMax-X/tree/release/linux-preview).
+
+### Changes in preview 13 (source `c661e018`, 1 December)
+
+Mesh guidance (PrePoMax-X): what the meshing will do before it runs, and what it did after.
+
+- **Mesh > Weld Preview** (for the selected parts): which touching parts will be welded, which will be meshed on
+  their own and why (different mesh items or parameters, a thickened shell, another mesher), warnings about the mesh
+  settings, and an element estimate. The parts that will not be welded are highlighted. The 2236-part pontoon: 10-20 s.
+- **Mesh > Check Mesh Joints:** the nodes at the edge of a shell part that lie on another part without being
+  connected to it, counted per pair of parts and highlighted. Works on any mesh.
+- **Mesh summary after every meshing:** what was welded, what was meshed part by part and why, and the joint check,
+  in the output window; after Create Mesh a warning box when something was not welded.
+- **Create Mesh** writes the element estimate to the output and asks before meshing more than about 1 000 000
+  elements. The estimate is calibrated on one model: expect up to about 40 % either way.
+- **Mesh Setup Item** warns about full-quad recombination with transfinite or submapped faces.
+- **Full-quad with transfinite or submapped faces now welds.** Where Gmsh refuses the welded mesh with this
+  combination (the known issue of preview 12), the parts are welded again with those faces meshed free, and the
+  summary says so. The pontoon with these settings: welded, about 230 000 elements, under 5 minutes (before: nothing
+  welded after 14 minutes).
 
 ### Changes in preview 12 (source `258a0a86`, 1 December)
 
