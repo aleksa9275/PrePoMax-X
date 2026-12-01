@@ -2,8 +2,16 @@
 
 _Replace this file as work progresses; history is in git and `.project/history/`._
 
-## Where we are (30 November 2026)
+## Where we are (1 December 2026)
 
+- **B029 fixed: tool bar Section/Exploded/Follower view and Capture (MouseUp only in the original), property grid
+  rows clear of the scrollbar.** Maintainer's pontoon.pmx in preview 11: the connected joint failed in Gmsh ("1D mesh
+  cannot be divided by 2") with full-quad + transfinite 4-sided/submapped faces and fell back to separate meshing;
+  either option off welds all 2236 parts (full-quad: 230k elements, 100% quads). To be handled with the welded
+  connection work (maintainer to decide; proposals for mesh-setting guidance discussed). Packages (source `258a0a86`)
+  under `sandbox-exec`: verify-app 12/12 each, F001 `run.py`, `run_history.py` 3/3 and 2/2 with the parity build,
+  pontoon meshed in 295 s (501 083 elements). Published: `release/macos-arm64-preview` `0ae33f05` (PrePoMax-X
+  preview 12, zip `312655ee…`), `release/prepomax-mac-preview` `37fab111` (PrePoMax-mac preview 5, zip `9e9b4337…`).
 - **B028: meshing 2909 parts (the maintainer's pontoon) 30+ min → about 5 min, connected.** Truncated large CAD data
   (`StringCompressor` single `Read` on .NET 6+), id lookups and a cubic item check in the batch, the connected group
   meshed at its smallest part's size, duplicate parts breaking the group; progress bar for long batches; folder
