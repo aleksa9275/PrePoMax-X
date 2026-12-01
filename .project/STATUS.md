@@ -4,6 +4,14 @@ _Replace this file as work progresses; history is in git and `.project/history/`
 
 ## Where we are (1 December 2026)
 
+- **F003 mesh guidance, phase 1 (PrePoMax-X).** Mesh > Weld Preview (welded groups, touching parts meshed alone and
+  why, setting warnings, element estimate), Mesh > Check Mesh Joints (free-edge nodes lying on another part
+  unconnected), a Mesh summary after every batch (warning box after Create Mesh when something was not welded), and a
+  warning in Mesh Setup Item for full-quad + transfinite/submapped. Hooks: `Controller.SummarizeMeshing`,
+  `FrmMain.AddFeatureCommands`/`ShowMeshingSummary`, `FrmMeshSetupItem.ConfirmMeshSetupItem`. Checked on the pontoon
+  (preview 19 s; estimate 230k vs 230 085 meshed; 51 424 unconnected nodes found in the fallback mesh) and with the
+  window; check.py controller and app pass; not in a package yet. Next: the welded-connection work (full-quad with
+  transfinite faces on the joint, early stop).
 - **B029 fixed: tool bar Section/Exploded/Follower view and Capture (MouseUp only in the original), property grid
   rows clear of the scrollbar.** Maintainer's pontoon.pmx in preview 11: the connected joint failed in Gmsh ("1D mesh
   cannot be divided by 2") with full-quad + transfinite 4-sided/submapped faces and fell back to separate meshing;

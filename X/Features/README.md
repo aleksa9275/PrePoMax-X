@@ -14,3 +14,4 @@ PrePoMax-mac and PrePoMax-linux) never contains it, so parity checks against ups
 | Feature | Files | Hook points |
 |---|---|---|
 | F001 connected meshing | `ConnectedMeshing/` (checks: `ConnectedMeshing/Checks/run.py`) | `Controller.MeshPartsTogether` |
+| F003 mesh guidance | `MeshGuidance/` | `Controller.SummarizeMeshing`, `FrmMain.AddFeatureCommands`, `FrmMain.ShowMeshingSummary`, `FrmMeshSetupItem.ConfirmMeshSetupItem` |

@@ -40,12 +40,15 @@ namespace PrePoMax
                                        List<GeneratedMeshData> generatedMeshes, HashSet<string> generatedMeshPartNames,
                                        List<string> errors)
         {
+            // F003: what was welded and what not, for the summary after the batch
+            _weldedGroups.Clear();
+            _notWelded.Clear();
             if (!ConnectedMeshing.Enabled || _model?.Geometry?.Parts == null) return;
             List<string[]> groups;
             SuppressExplodedView();
             try
             {
-                groups = GetConnectedMeshGroups(partNames);
+                groups = GetConnectedMeshGroups(partNames, _notWelded, true);
             }
             finally
             {
@@ -62,6 +65,8 @@ namespace PrePoMax
                 ConnectedMesher mesher = GetConnectedMesher(group[0]);
                 _form.WriteDataToOutput("");
                 _form.WriteDataToOutput("Connected meshing (" + mesher + "): " + string.Join(", ", group));
+                foreach (string warning in GetMeshSettingWarnings(group[0], true))
+                    _form.WriteDataToOutput("Warning: " + warning);
                 try
                 {
                     _jobRunner.ClearLastJob();
@@ -75,6 +80,7 @@ namespace PrePoMax
                     generatedMeshes.Add(generatedMesh);
                     // The parts the joint mesh covers; a part it left out is meshed on its own below
                     meshedTogether.UnionWith(generatedMesh.GeometryPartNames);
+                    _weldedGroups.Add(generatedMesh.GeometryPartNames);
                 }
                 catch (Exception ex)
                 {
@@ -87,12 +93,14 @@ namespace PrePoMax
                     // The parts are still meshed, one by one, so the failure is reported but is not an error
                     _form.WriteDataToOutput("Connected meshing failed (" + ex.Message + "); the parts " +
                                             string.Join(", ", group) + " are meshed one by one.");
+                    _notWelded.Add(new NotWelded(group, "connected meshing failed (" + ex.Message + ")"));
                 }
             }
             partNames = partNames.Where(name => !meshedTogether.Contains(name)).ToArray();
         }
-        /// <summary>The groups of touching parts to mesh together, each with at least two parts.</summary>
-        private List<string[]> GetConnectedMeshGroups(string[] partNames)
+        /// <summary>The groups of touching parts to mesh together, each with at least two parts. The groups that touch
+        /// but are meshed one by one are added to apart (and written to the output with report).</summary>
+        private List<string[]> GetConnectedMeshGroups(string[] partNames, List<NotWelded> apart, bool report)
         {
             HashSet<string> compoundPartNames = new HashSet<string>();
             foreach (var compound in _model.Geometry.Parts.Values.OfType<CompoundGeometryPart>())
@@ -134,8 +142,10 @@ namespace PrePoMax
                 string reason = GetConnectedMeshingProblem(group, out _);
                 if (reason != null)
                 {
-                    _form.WriteDataToOutput("Connected meshing: " + string.Join(", ", group) + " touch but are meshed " +
-                                            "one by one: " + reason);
+                    if (report)
+                        _form.WriteDataToOutput("Connected meshing: " + string.Join(", ", group) + " touch but are " +
+                                                "meshed one by one: " + reason);
+                    apart?.Add(new NotWelded(group, reason));
                     continue;
                 }
                 groups.Add(group);

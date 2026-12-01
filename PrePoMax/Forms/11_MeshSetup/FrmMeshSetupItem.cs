@@ -20,7 +20,7 @@ using System.Windows.Forms;
 
 namespace PrePoMax.Forms
 {
-    class FrmMeshSetupItem : UserControls.FrmPropertyListView, IFormBase, IFormItemSetDataParent, IFormHighlight
+    partial class FrmMeshSetupItem : UserControls.FrmPropertyListView, IFormBase, IFormItemSetDataParent, IFormHighlight
     {
         // Variables                                                                                                                
         private string[] _meshSetupItemNames;
@@ -296,6 +296,10 @@ namespace PrePoMax.Forms
             //
             string error = _controller.IsMeshSetupItemProperlyDefined(MeshSetupItem);
             if (error != null) throw new CaeException(error);
+            // PrePoMax-X (D071, F003) warns about settings known to fail; PrePoMax has no implementation
+            bool proceed = true;
+            ConfirmMeshSetupItem(MeshSetupItem, ref proceed);
+            if (!proceed) return;
             // When opened from regenerate
             if (this.Modal) { }
             // When opened normally
@@ -319,6 +323,7 @@ namespace PrePoMax.Forms
                 ItemSetDataEditor.SelectionForm.Hide();
             }
         }
+        partial void ConfirmMeshSetupItem(MeshSetupItem meshSetupItem, ref bool proceed);
         protected override void OnHideOrClose()
         {
             // Close the ItemSetSelectionForm

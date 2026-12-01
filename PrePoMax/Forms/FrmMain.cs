@@ -278,6 +278,7 @@ namespace PrePoMax
             duplicateResultHistoryOutputMenuItem.Click += tsmiDuplicateResultHistoryOutput_Click;
             tsmiResultHistoryOutput.DropDownItems.Insert(2, duplicateResultHistoryOutputMenuItem);
             InitializeViewportContextMenu();
+            AddFeatureCommands();
             //SettingsContainer settings = new SettingsContainer();
             //settings.LoadFromFile();
             //if (settings.General.Maximized)
@@ -4883,6 +4884,11 @@ namespace PrePoMax
             }
         }
         // Create mesh
+        /// <summary>A hook of PrePoMax-X (D071): adds its commands to the menus. Without an implementation - PrePoMax
+        /// itself - the call is removed by the compiler.</summary>
+        partial void AddFeatureCommands();
+        /// <summary>A hook of PrePoMax-X (D071, F003): reports what meshing did not weld. Removed in PrePoMax.</summary>
+        partial void ShowMeshingSummary(bool messageShown);
         internal void tsmiCreateMesh_Click(object sender, EventArgs e)
         {
             try
@@ -5031,6 +5037,7 @@ namespace PrePoMax
                                              "or degenerate elements, which are highlighted. Click a warning in the " +
                                              "output window to show the elements of that part alone.");
                 }
+                ShowMeshingSummary(errors.Count > 0 || invertedPartNames.Length > 0);
             }
             catch (Exception ex)
             {

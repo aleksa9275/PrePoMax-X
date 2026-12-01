@@ -12280,6 +12280,7 @@ namespace PrePoMax
             _lastMeshedModelPartNames = generatedMeshes.SelectMany(item => item.Mesh.Parts.Keys).ToArray();
             _lastMeshingErrors = errors.ToArray();
             WriteMeshBatchPerformance(performance);
+            SummarizeMeshing();
             //
             if (errors.Count > 0)
             {
@@ -12305,6 +12306,11 @@ namespace PrePoMax
         /// implementation - PrePoMax on Windows - the call is removed by the compiler.
         /// </summary>
         partial void ReportProgress(int done, int total);
+        /// <summary>
+        /// A hook of PrePoMax-X (D071, F003): the summary of the batch - what was welded, and the joint check. Without
+        /// an implementation - PrePoMax itself - the call is removed by the compiler.
+        /// </summary>
+        partial void SummarizeMeshing();
         private string GetMesherTimeLimitError()
         {
             return "The mesher was still running after the time limit of " + _settings.Meshing.MesherTimeLimit +
