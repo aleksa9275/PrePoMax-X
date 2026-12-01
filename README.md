@@ -2,7 +2,7 @@
 
 This branch holds a **binary preview** of PrePoMax-mac, the parity build of PrePoMax-X, for macOS on Apple Silicon (ARM64). It contains no source
 code. The source is the [`research/native-feasibility`](https://github.com/aleksa9275/PrePoMax-X/tree/research/native-feasibility)
-branch of this repository at commit `e534352b` (full: see `bundle.json` inside the app).
+branch of this repository at commit `258a0a86` (full: see `bundle.json` inside the app).
 
 PrePoMax-X ports [PrePoMax](https://github.com/PrePoMax/PrePoMax), the open-source pre- and post-processor for the
 CalculiX finite element solver, to macOS, Linux and Windows. This is **not** a rewrite: the original PrePoMax code
@@ -31,6 +31,13 @@ Use PrePoMax-mac to compare with PrePoMax on Windows, PrePoMax-X for the feature
 
 A Linux preview of the parity build (PrePoMax-linux; x86-64 and ARM64, built from source with one command) is on the branch
 [`release/linux-preview`](https://github.com/aleksa9275/PrePoMax-X/tree/release/linux-preview).
+
+### Preview 5 of PrePoMax-mac (source `258a0a86`, 1 December)
+
+- **Section view, Exploded view, Follower view and Capture work from the tool bar.** These four buttons did nothing:
+  a left click now turns them on and off, a right click opens their settings, as on Windows. (The View menu worked.)
+- **Drop-down arrows and "..." buttons in dialogs are no longer under the scrollbar.** The rows of every property
+  list now stop at the scrollbar.
 
 ### Preview 4 of PrePoMax-mac (source `e534352b`, 30 November)
 
