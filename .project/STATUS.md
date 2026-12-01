@@ -14,6 +14,10 @@ _Replace this file as work progresses; history is in git and `.project/history/`
   transfinite/submapped (B030, original code, fixed after parity) is welded again with those faces meshed free
   (pontoon with the maintainer's settings: welded, 230 071 elements, 285 s instead of 819 s unwelded); Create Mesh
   writes the estimate (0.3 s) and asks above 1 000 000 elements.
+  Package (source `c661e018`) under `sandbox-exec`: verify-app 12/12, F001 `run.py`, `run_history.py` 3/3, STEP
+  pontoon 298 s (501 083 elements), `pontoon.pmx` with the maintainer's settings welded in 290 s (230 088 elements,
+  0 unconnected). Published: `release/macos-arm64-preview` `3e50a208` (PrePoMax-X preview 13, zip `972fd111…`);
+  PrePoMax-mac stays at preview 5 (no change in the parity build).
 - **B029 fixed: tool bar Section/Exploded/Follower view and Capture (MouseUp only in the original), property grid
   rows clear of the scrollbar.** Maintainer's pontoon.pmx in preview 11: the connected joint failed in Gmsh ("1D mesh
   cannot be divided by 2") with full-quad + transfinite 4-sided/submapped faces and fell back to separate meshing;
