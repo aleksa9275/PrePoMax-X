@@ -2,7 +2,7 @@
 
 This branch holds a **binary preview** of PrePoMax-X for macOS on Apple Silicon (ARM64). It contains no source
 code. The source is the [`research/native-feasibility`](https://github.com/aleksa9275/PrePoMax-X/tree/research/native-feasibility)
-branch of this repository at commit `c661e018` (full: see `bundle.json` inside the app).
+branch of this repository at commit `e7a79f72` (full: see `bundle.json` inside the app).
 
 PrePoMax-X ports [PrePoMax](https://github.com/PrePoMax/PrePoMax), the open-source pre- and post-processor for the
 CalculiX finite element solver, to macOS, Linux and Windows. This is **not** a rewrite: the original PrePoMax code
@@ -31,6 +31,21 @@ Use PrePoMax-mac to compare with PrePoMax on Windows, PrePoMax-X for the feature
 
 A Linux preview of the same app (x86-64 and ARM64, built from source with one command) is on the branch
 [`release/linux-preview`](https://github.com/aleksa9275/PrePoMax-X/tree/release/linux-preview).
+
+### Changes in preview 14 (source `e7a79f72`, 3 December)
+
+Two fixes in the CalculiX solver that comes with the app. They are in both builds; results are the same up to rounding.
+
+- **A second nonlinear step no longer hangs with PaStiX.** When a later step put concentrated or surface loads on
+  shell (or beam) nodes, the solver stopped at the start of that step and never continued: CalculiX renumbers the
+  equations in that case, and its PaStiX interface merged the old and new matrix as if they matched, on a large model PaStiX's
+  preparation then did not finish. It now prepares the new matrix afresh. On a bridge model with 2.1
+  million equations, step 2 now starts in seconds and the two-step job finishes in about 6 minutes.
+- **SPOOLES no longer crashes on large models.** On models of about two million equations SPOOLES stopped at the first
+  solve with "exit code 139" (an integer overflow in one of its internal tables). The same bridge model now solves
+  with SPOOLES (about 10 minutes) and agrees with PaStiX.
+
+Both problems are in the original solver sources, which the Windows build of PrePoMax uses too.
 
 ### Changes in preview 13 (source `c661e018`, 1 December)
 
