@@ -2,7 +2,16 @@
 
 _Replace this file as work progresses; history is in git and `.project/history/`._
 
-## Where we are (1 December 2026)
+## Where we are (3 December 2026)
+
+- **B031, B032 fixed in the solver recipe (both builds; not packaged yet).** The maintainer's bridge shell model
+  (2.1M equations, two `Nlgeom` steps): PaStiX stalled at step 2 because CalculiX's driver merged the step-1 and
+  step-2 patterns although a `*CLOAD` on expanded shells had renumbered the equations (nnz 251M → 421M);
+  SPOOLES crashed (SIGSEGV) from an `int` overflow in its `I2Ohash` bucket index (more than 46 340 fronts). Both are
+  original (same sources as the Windows `ccx_dynamic.exe`). Two patches in `ThirdParty/Build/patches`, applied by
+  `calculix-cpu.py`. Scratch build: the deck finishes with PaStiX (344 s) and with SPOOLES (600 s), the two agree to
+  4e-9; `verify_solvers.py` as before (only the known mixed-precision plate case fails). The next package build
+  rebuilds the solver stage (the patches folder is in its fingerprint).
 
 - **F003 mesh guidance, phase 1 (PrePoMax-X).** Mesh > Weld Preview (welded groups, touching parts meshed alone and
   why, setting warnings, element estimate), Mesh > Check Mesh Joints (free-edge nodes lying on another part
@@ -196,7 +205,9 @@ _Replace this file as work progresses; history is in git and `.project/history/`
 
 ## Next step
 
-0. Finish macOS (the maintainer's order, D070): B016 triage; B021 needs
+0. Package the B031/B032 solver fixes (PrePoMax-X preview 14, PrePoMax-mac preview 6); later, run the bridge deck
+   on the Windows `ccx_dynamic.exe` to confirm both are original.
+   Finish macOS (the maintainer's order, D070): B016 triage; B021 needs
    upstream. Then local Forgejo CI, then Linux (PaStiX stage and the appearance toggle untested there).
 1. The maintainer asks upstream about collaboration (with the macOS 3.0.2 build); open questions for upstream: the
    NetgenMesher revision behind 3.0.2's `nglib.dll`, the legacy-reader hook and the GmshCommon additions.

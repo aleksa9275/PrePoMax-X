@@ -134,6 +134,12 @@ def main():
         report["patches"].append({"path": "SPOOLES ChvList, SubMtxList, FrontMtx/solveUtil.c, MT/solveMT.c",
                                   "change": "B022: lists always locked, thread flags with acquire/release order",
                                   "patch": str(patch.relative_to(ROOT)), "sha256": sha(patch)})
+        # B032: I2Ohash multiplies two list indices in int; with more than 46 340 fronts the product overflows and the
+        # bucket index goes negative (SIGSEGV in FrontMtx_postProcess on models of about two million equations).
+        patch = ROOT / "ThirdParty/Build/patches/spooles-2.2-i2ohash-overflow.patch"
+        run(["patch", "-p1", "--forward", "-i", patch], spooles)
+        report["patches"].append({"path": "SPOOLES I2Ohash/src/util.c", "change": "B032: bucket index product in 64 bits",
+                                  "patch": str(patch.relative_to(ROOT)), "sha256": sha(patch)})
         run(["make", "lib", f"CC={args.cc}", "CFLAGS=-O2 -std=gnu89", "RANLIB=ranlib"], spooles)
         run(["make", "lib", f"CC={args.cc}", "CFLAGS=-O2 -std=gnu89", "RANLIB=ranlib"], spooles / "MT")
         spooles_mt = True
@@ -161,6 +167,14 @@ def main():
                 "libscotch.a", "libscotcherrexit.a", "libopenblas.a"]) + f" {atomic} -lz -lstdc++"
             if platform.system() == "Darwin":   # hwloc's macOS backend
                 libraries += " -framework CoreFoundation -framework IOKit"
+            # B031: CalculiX's PaStiX driver merges the previous and current matrix patterns whenever the number
+            # of equations is unchanged, also when a later step's *CLOAD on expanded shells renumbered them; the
+            # patch analyses such a pattern afresh instead of joining unrelated rows (analysis ran for hours).
+            patch = ROOT / "ThirdParty/Build/patches/calculix-2.22-pastix-renumbered-pattern.patch"
+            run(["patch", "-p1", "--forward", "-i", patch], ccx)
+            report["patches"].append({"path": "CalculiX pastix.c (pastix_csc_conversion)",
+                                      "change": "fresh analysis when merging would grow the pattern by more than 10 % (B031)",
+                                      "patch": str(patch.relative_to(ROOT)), "sha256": sha(patch)})
         else:
             libraries += f" {args.blas}"
         # Retain original source lists. Avoid the original Makefile's local paths and

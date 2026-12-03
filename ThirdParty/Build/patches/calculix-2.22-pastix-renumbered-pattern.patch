@@ -1,0 +1,40 @@
+--- a/pastix.c
++++ b/pastix.c
+@@ -344,6 +344,21 @@
+ 			icolTotal[i] = curColTotal;
+ 			nzsTotal += curColTotal;
+         }
++
++		// PrePoMax-X (B031): the same number of equations does not mean the same numbering. A *CLOAD
++		// on an expanded shell or beam node in a later step adds an MPC (gen3dforc) that frees one
++		// equation and adds another, so every following equation shifts. Merging the two patterns
++		// column by column then joins unrelated rows; on large models the fill makes the PaStiX
++		// analysis run for hours. If merging would grow the current pattern by more than 10 %, the
++		// patterns are not related: analyse the current one afresh, as in a first iteration.
++		ITG nzsCurrent = jq[*neq] - jq[0];
++		if(nzsTotal - nzsCurrent > nzsCurrent / 10){
++			printf("Not reusing csc, the equations were renumbered!\n");
++			SFREE(icolTotal);
++			icolTotal = NULL;
++			redo = 1;
++		}
++		else{
+ 		
+ 		
+ 		// compute jq for the merged matrix
+@@ -466,12 +481,14 @@
+ 		au = auPtr;
+ 		ad = adPtr;
+         merged = 1;
++		}
+ 		
+ 			
+ 	}
+-	else
++	if(!merged)
+ 	{
+ 		// This is executed in either the first iteration, or when the number of equations changed
++		// (PrePoMax-X B031: or when they were renumbered)
+         
+ 		printf("Not reusing csc.\n");
+ 		if(icolPrev != NULL){
