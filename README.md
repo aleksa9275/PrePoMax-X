@@ -45,7 +45,13 @@ Two fixes in the CalculiX solver that comes with the app. They are in both build
   solve with "exit code 139" (an integer overflow in one of its internal tables). The same bridge model now solves
   with SPOOLES (about 10 minutes) and agrees with PaStiX.
 
-Both problems are in the original solver sources, which the Windows build of PrePoMax uses too.
+Both problems come from the original solver sources, which the Windows build of PrePoMax uses too (not yet run on
+Windows to confirm).
+
+Confirmed by the maintainer in this build: the bridge model with two steps (gravity, then gravity plus a surface
+traction), solved with PaStiX on 4 threads, finished in about 10 minutes with good results. Step 2 continued from
+step 1's result as usual (largest displacement 10.7 mm after step 1, 25.3 mm after step 2); only PaStiX's internal
+preparation of the matrix is redone once at the start of such a step.
 
 ### Preview 5 of PrePoMax-mac (source `258a0a86`, 1 December)
 
