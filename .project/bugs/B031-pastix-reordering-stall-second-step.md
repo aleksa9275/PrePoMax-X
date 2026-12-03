@@ -43,6 +43,11 @@ analysed afresh, as in a first iteration ("Not reusing csc, the equations were r
   step 2, no merge, nnz stays 251 231 073, step 2 reordering 1.98 s; step 2 converges (two increments, 3 iterations
   each, residual 0.07) and the job finishes in 344 s. The unpatched build on the same deck merged to nnz 420 539 051
   and was stopped in the reordering.
+- Maintainer's run in the published PrePoMax-X preview 14 app (3 December 2026, 17:29; packaged ccx, 4 threads; step 2
+  with default time settings, one increment of 1.0): step 1 identical to the runs above (3 iterations, residual
+  0.099 %); at step 2 the renumbering is detected once, nnz stays 251 231 073, reordering 1.94 s; step 2 converges in
+  one increment, 4 iterations (residual 9333 % -> 0.055 %); `Job finished` after 577 s; result sets at times 1.0 and
+  2.0. The maintainer checked the results in the app and found them good.
 - `X/Build/Pastix/verify_solvers.py` on the patched build: solid static, NLGEOM and frequency agree with SPOOLES
   (2.5e-11, 2.5e-14, 0); the thin plate agrees in double precision (4.6e-7) and fails in mixed precision as before
   (the known `SAME_ON_WINDOWS` case).
